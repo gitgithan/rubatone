@@ -43,11 +43,14 @@ Rubatone helps piano learners get a piece into their hands faster. It reads a PD
 5. When a Run shows repeated errors in a passage, the system shall offer to recompute the fingering for that passage.
 
 ### R5 Keyboard practice
-1. The system shall let the user practice on a computer keyboard, where each key stands for a finger: left hand A S D F for fingers 5 4 3 2, right hand J K L ; for fingers 2 3 4 5, and one thumb key per hand chosen from keys that register together with the home row (to be fixed by the rollover test; candidates: Space, left Alt, right Alt).
+1. The system shall let the user practice on a computer keyboard, where each key stands for a finger: left hand A S D F for fingers 5 4 3 2, right hand J K L ; for fingers 2 3 4 5, and Space for both thumbs. These nine keys sit on the typing home row and the space bar, which most keyboards register together.
+   - A note is played by pressing its key on time and holding it for the note's length.
+   - Because both thumbs share Space, a thumb note counts as pressed on time if Space is already held when the note is due. Known limitation, shown in the app and README: the game cannot tell the left thumb from the right, and cannot check that a thumb was re-struck while the other thumb holds Space.
 2. The system shall show upcoming notes as falling lanes per finger, and shall play the correct pitch when the right finger key is pressed on time.
 3. Where the keyboard cannot register all keys of a chord pressed together, the system shall treat the chord as one lane.
 4. The system shall judge each press as perfect (within 50 ms), good (within 120 ms), early or late (beyond 120 ms), or missed, with windows that the user can widen or narrow.
 5. The system shall let the user slow the tempo to 50 percent and loop any range of bars.
+6. The system shall include a keyboard check: a picture of the whole keyboard that lights each key the browser sees held, shows the largest set of keys held together, and lets the user pin a set of keys and confirm they all register together. It shall show whether the nine game keys register together, and state that some keyboards cannot (key ghosting, or a 6-key limit on many USB and Bluetooth keyboards).
 
 ### R6 Evaluation
 1. When a Run ends, the system shall show accuracy for notes, rhythm, and steadiness of tempo per bar.
@@ -66,4 +69,4 @@ Reading hand position from video, scanning handwritten scores, multi-user accoun
 
 ## Open questions
 - Which ABRSM marking criteria wording to use, once verified.
-- Which thumb keys register with the home row (rollover test: all 8 home-row keys work at once; V and N reduce it to 2 per hand, which suggests keyboard-matrix ghosting).
+- Resolved: thumb keys. Separate thumb keys were tested on one laptop; at most 9 keys registered together, and ' failed while K L ; were held. Both thumbs now share Space (R5.1).

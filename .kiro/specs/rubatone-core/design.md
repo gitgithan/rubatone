@@ -20,7 +20,8 @@ Browser (Vite + React + TypeScript)           OMR service (Python, FastAPI)
 | `bars` | Check each bar against the time signature, repair when one fix is clear, else flag | R1.2 |
 | `layers` | Build layers 1 to 4 from a Score | R2 |
 | `fingering` | Viterbi search for finger numbers per hand and hand size, plus difficulty flags | R4 |
-| `judge` | Compare timed key presses with the Score, per-bar stats | R5.4, R6 |
+| `judge` | Compare timed key presses and holds with the Score, shared-Space thumb rule, per-bar stats | R5.1, R5.4, R6 |
+| `rollover` | Track held key sets, keep the largest sets, check pinned sets | R5.6 |
 | `report` | Turn stats into at most three suggestions mapped to marking areas | R6 |
 
 ## Key designs
@@ -34,7 +35,11 @@ Browser (Vite + React + TypeScript)           OMR service (Python, FastAPI)
 
   Each layer's notes are a subset of the next layer's, except rhythm-preserving merges that are listed in the layer output.
 - **Fingering:** states are (note, finger). Cost terms: stretch beyond the hand's comfortable span (small, medium, large spans in semitones), finger crossing, thumb on a black key, repeating a finger on a changing pitch, and large hand shifts. Chords take ascending fingers for the right hand and descending for the left. Output includes `flags` for passages above a difficulty threshold.
-- **Keyboard game:** left hand `A S D F` (fingers 5 to 2), right hand `J K L ;` (fingers 2 to 5). Thumb keys are configurable and default to the pair the rollover test proves (Space, left Alt or right Alt). Use `event.code` so the mapping is layout-independent. Lanes are fingers, so the fingering is the game. Keys are timed with `event.timeStamp` against the audio clock. A chord that the keyboard cannot register becomes one lane (spike: `spikes/key-rollover`).
+- **Keyboard game:** left hand `A S D F` (fingers 5 to 2), right hand `J K L ;` (fingers 2 to 5), `Space` for both thumbs: nine keys, home row plus space bar. Use `event.code` so the mapping is layout-independent. Lanes are fingers, so the fingering is the game. Keys are timed with `event.timeStamp` against the audio clock.
+  - Holding: a note is judged on its press time and on whether the key is held for the note's length.
+  - Shared thumb: `judge` treats a thumb note as pressed on time when Space is already down at the note's start (for example, the other thumb is holding). It then judges only the release. This limitation is documented in the app and README.
+  - A chord that the keyboard cannot register becomes one lane.
+- **Keyboard check (R5.6):** a screen built from `spikes/key-rollover/keyboard.html`: the full keyboard, live held keys, the largest set held together, and pinned sets. It opens with the nine game keys pinned. Pure logic (set tracking, subset pruning) goes in `src/core/rollover` with property tests; the screen goes in `src/ui/keycheck`.
 - **Playback:** Tone.js with a simple synth first, sampled piano if time allows. Tempo is adjustable.
 - **Score view:** OpenSheetMusicDisplay renders MusicXML and provides a cursor for highlighting.
 
@@ -43,7 +48,8 @@ Browser (Vite + React + TypeScript)           OMR service (Python, FastAPI)
 - `bars`: a repaired bar always adds up to the time signature. Bars that already add up are unchanged (idempotence).
 - `layers`: each layer is a subset of the next, bar lengths are unchanged, and layer 4 equals the input.
 - `fingering`: every note gets a finger from 1 to 5. No two notes of a chord share a finger. A larger hand never has a higher total cost for the same notes. The same input gives the same output.
-- `judge`: a perfect run scores 100. The score never rises when any press gets further from its target.
+- `judge`: a perfect run scores 100. The score never rises when any press gets further from its target. A thumb note with Space already held is never judged missed.
+- `rollover`: recorded sets never contain one another; the largest-ever count never decreases; a pinned set is reported complete exactly when all its keys are down.
 
 ## Privacy and licensing
 Uploaded scores are processed to MusicXML and not stored beyond the job. Example pieces carry source and license in `public/examples/ATTRIBUTION.md`.

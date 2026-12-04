@@ -5,7 +5,7 @@ Each task names its requirement and the directory it owns, so parallel tasks nev
 ## Wave 0: derisk (done)
 - [x] OMR accuracy on seven pieces and a damaged copy (Modal). `spikes/omr-bench`
 - [x] OMR speed and memory on a 2-core machine (Codespace). `spikes/omr-bench/codespace_latency2.sh`
-- [~] Keyboard rollover test: 8 home-row keys work at once; V and N ghost. Retest thumb candidates. `spikes/key-rollover`
+- [x] Keyboard rollover test: best was 9 keys together; ' ghosts with K L ;. Decision: A S D F / J K L ; plus a shared Space. Full-keyboard finder in `spikes/key-rollover/keyboard.html`.
 - [~] Audio transcription spike (stretch R7) on Modal. `spikes/audio-transcribe`
 
 ## Wave 1: pure core (parallel, one worktree each)
@@ -20,7 +20,8 @@ Handoff after Wave 1: tests pass, a report per task, and the user reviews before
 ## Wave 2: product surfaces (after Wave 1 merges)
 - [ ] T6 Score view, playback, current-note highlight (R3). `src/ui/score`.
 - [ ] T7 Fingering preview and flags on score and keyboard, override and recompute (R4). `src/ui/fingering`.
-- [ ] T8 Keyboard rhythm game with timing windows (R5). `src/ui/game`, `src/core/judge`. Uses the rollover result.
+- [ ] T8 Keyboard rhythm game with timing windows and held notes (R5.1 to R5.5). `src/ui/game`, `src/core/judge`. Shared-Space thumb rule.
+- [ ] T8b Keyboard check screen (R5.6). `src/core/rollover`, `src/ui/keycheck`. Port of the spike page.
 - [ ] T9 Run report with at most three suggestions (R6). `src/core/report`, `src/ui/report`.
 - [ ] T10 Upload flow and bar correction screen (R1.3). `src/ui/import`.
 
