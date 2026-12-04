@@ -30,9 +30,20 @@ reader = (
     .pip_install("numpy", "pillow")  # for the staff check in pages.py (after homr, so its layer stays cached)
     .add_local_file(PAGES, "/root/pages.py")
 )
+# Audiveris 5.11 (AGPL, run unmodified as a separate program) is the second reading engine. The .deb is unpacked with
+# dpkg-deb because its post-install script needs a desktop; it still loads GTK in batch mode, hence libgtk-3.
+AUDIVERIS_DEB = "https://github.com/Audiveris/audiveris/releases/download/5.11.0/Audiveris-5.11.0-ubuntu24.04-x86_64.deb"
+audiveris_image = (
+    modal.Image.from_registry("ubuntu:24.04", add_python="3.11")
+    .apt_install("wget", "ca-certificates", "fontconfig", "libfreetype6", "fonts-dejavu-core", "libasound2t64", "libxi6", "libxrender1", "libxtst6", "libgl1", "libgtk-3-0t64")
+    .run_commands(f"wget -q -O /tmp/a.deb {AUDIVERIS_DEB} && dpkg-deb -x /tmp/a.deb / && rm /tmp/a.deb && test -x /opt/audiveris/bin/Audiveris")
+    .pip_install("numpy", "pillow")
+    .add_local_file(PAGES, "/root/pages.py")
+)
 # Keep one reader always warm only when deployed with READER_WARM=1 (e.g. while recording a demo); otherwise readers
 # stay warm for 20 minutes after their last use, so only the first reading of a session starts cold.
 READER_WARM = int(os.environ.get("READER_WARM", "0"))
+AUDIVERIS_WAIT = 150  # seconds from the start of a job that Audiveris is given before homr alone is used
 
 # Stable error codes -> HTTP status. Mirrored in src/core/contracts.ts.
 ERRORS = {
@@ -79,6 +90,34 @@ def read_page(png: bytes) -> str:
     return hits[0].read_text(encoding="utf-8", errors="replace")
 
 
+@app.function(image=audiveris_image, cpu=2, memory=4096, timeout=300, scaledown_window=1200, min_containers=READER_WARM)
+def read_audiveris(png: bytes) -> str:
+    """Run Audiveris on one image and return MusicXML text, or "" if it found no staves or failed."""
+    import io
+    import zipfile
+
+    from pages import staves_in_png
+
+    try:
+        if staves_in_png(png) == 0:
+            return ""
+        d = Path(tempfile.mkdtemp())
+        (d / "page.png").write_bytes(png)
+        env = {**os.environ, "HOME": str(d)}
+        subprocess.run(["/opt/audiveris/bin/Audiveris", "-batch", "-export", "-output", str(d / "out"), str(d / "page.png")],
+                       capture_output=True, text=True, timeout=240, cwd=d, env=env)
+        for f in sorted((d / "out").rglob("*.mxl")):
+            z = zipfile.ZipFile(io.BytesIO(f.read_bytes()))
+            name = next(n for n in z.namelist() if n.endswith(".xml") and not n.startswith("META"))
+            xml = z.read(name).decode("utf-8", "replace")
+            if "<note" in xml:
+                return xml
+        return ""
+    except Exception as e:
+        print(f"audiveris failed: {e!r}")  # server log only
+        return ""
+
+
 @app.function(image=render_image, cpu=1, memory=2048, timeout=120, scaledown_window=1200)
 def render(pdf: bytes) -> list[bytes]:
     from pages import render_pages
@@ -111,21 +150,41 @@ def run_pipeline(pdf: bytes, job: str | None = None) -> dict:
 
 
 def read_all(pngs: list[bytes], job: str | None = None, selections: bool = True) -> dict:
-    """Read every image in its own container, in parallel. Results keep the order of `pngs`."""
+    """Read every image with both engines in parallel and keep the better reading of each. Order follows `pngs`.
+
+    homr and Audiveris run in their own containers for every image. The better reading is the one whose bars add
+    up (pages.choose_reading). Audiveris is given until AUDIVERIS_WAIT seconds after the start; if it is late or
+    fails, homr's reading is used alone, so a slow second engine never blocks a result.
+    """
+    from pages import UploadError, choose_reading, keep_readings
+
     t0 = time.time()
     if job:
         progress[job] = {"pages": len(pngs), "done": 0}
+    homr = [read_page.spawn(p) for p in pngs]
+    audi = [read_audiveris.spawn(p) for p in pngs]
     xmls: list[str] = []
-    try:
-        for x in read_page.map(pngs):
-            xmls.append(x)
-            if job:
-                progress[job] = {"pages": len(pngs), "done": len(xmls)}
-    except Exception as e:
-        print(f"read_page failed: {e!r}")  # server log only; never sent to clients
+    engines: list[str] = []
+    crashed = 0
+    for i in range(len(pngs)):
+        try:
+            h = homr[i].get()
+        except Exception as e:
+            print(f"read_page failed: {e!r}")  # server log only; never sent to clients
+            h, crashed = "", crashed + 1
+        try:
+            a = audi[i].get(timeout=max(1.0, AUDIVERIS_WAIT - (time.time() - t0)))
+        except Exception as e:
+            print(f"audiveris late or failed: {e!r}")
+            a = ""
+        best = choose_reading([h, a])
+        xmls.append(best)
+        engines.append("homr" if best == h and best else "audiveris" if best else "none")
+        if job:
+            progress[job] = {"pages": len(pngs), "done": len(xmls)}
+    print(f"read_all engines {engines}")
+    if not any(xmls) and crashed == len(pngs):
         raise PipelineError("OMR_FAILED", "Could not read the score. Try a cleaner scan, or an example piece.", True)
-    from pages import UploadError, keep_readings
-
     try:
         xmls = keep_readings(xmls, selections)
     except UploadError as e:

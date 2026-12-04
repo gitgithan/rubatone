@@ -25,6 +25,7 @@ Rubatone is built from parts that were never meant to meet:
 |---|---|---|
 | Printed sheet music | 19th-century engraving, scanned to PDF | Paper made for human eyes, not software |
 | A neural optical music recognizer (homr, ONNX) | Computer-vision research, Python | A heavy model that cannot run in a static web page |
+| A rule-based music reader (Audiveris, Java) | A 20-year-old open-source Java application | Desktop software, run here headless in a container beside the neural one |
 | Serverless containers (Modal) | Cloud batch computing | Starts a fresh machine per line of music, then vanishes |
 | A notation engraver (OpenSheetMusicDisplay) | Music publishing | Draws scores; knows nothing about games or hands |
 | A Viterbi fingering search | Speech recognition and algorithms research | Moved here to choose piano fingers |
@@ -158,7 +159,7 @@ flowchart TB
   subgraph Modal["Score-reading service: services/omr, Modal"]
     Web["app.py web endpoint<br/>FastAPI, always warm"]
     Render["render<br/>PyMuPDF"]
-    Readers["read_page, in parallel<br/>pages.py staff check, then homr"]
+    Readers["homr and Audiveris, in parallel per line<br/>pages.py staff check; best reading kept"]
   end
 
   UI -->|"calls"| Core
@@ -229,7 +230,7 @@ flowchart LR
 | PDF | pdf.js (pdfjs-dist 6) | Page previews, cropping selected lines at 300 dpi |
 | Sound | Web Audio API, Salamander Grand Piano samples | Listening with a real piano sound, scheduled ahead for steady timing |
 | Storage | IndexedDB, localStorage | Saved scores and finger changes, settings and keyboard profile |
-| Score reading | homr 0.7.1 (ONNX), PyMuPDF, FastAPI, Python 3.11 | Optical music recognition and PDF rendering |
+| Score reading | homr 0.7.1 (ONNX) and Audiveris 5.11 (Java), PyMuPDF, FastAPI, Python 3.11 | Two optical music recognition engines; the reading whose bars add up wins. PDF rendering |
 | Compute | Modal | One container per line in parallel; web endpoint always warm; readers warm 20 minutes after use |
 | Hosting | Cloudflare Pages | Static site at rubatone.pages.dev |
 | Testing | Vitest, fast-check, pytest, Hypothesis, Playwright | Unit and property tests in both languages; browser checks |
@@ -245,6 +246,14 @@ npm run dev          # http://localhost:5173
 npm test             # vitest + fast-check property tests
 npm run typecheck
 ```
+
+## How the app reaches the score-reading service
+
+Cloudflare Pages only serves the static files (`dist/`). There is **no server code and no secret on Cloudflare**, and no Modal key anywhere in the app. The browser calls the Modal web endpoint directly:
+
+1. The endpoint's public address is the default in [`src/io/omr.ts`](src/io/omr.ts) (override it with `VITE_OMR_URL`). Modal prints that address when you run `modal deploy`.
+2. The service only answers browsers on `localhost` and `*.rubatone.pages.dev` (`ALLOWED_ORIGINS` in `services/omr/app.py`), caps request sizes, and limits jobs per day and per address, so the open URL cannot be used to run up the bill.
+3. Your Modal login (`modal token new`) stays on your machine and is used only by `modal deploy`. The deployed service needs no credentials of its own.
 
 ## Deploy the app (Cloudflare Pages)
 
@@ -262,12 +271,12 @@ Needs Python 3.11 or later and a Modal account.
 ```bash
 pip install modal && modal token new          # once
 npm run deploy:omr                           # modal deploy services/omr/app.py
-READER_WARM=1 modal deploy services/omr/app.py   # optional: keep one reader warm (about $0.13 an hour)
+READER_WARM=1 modal deploy services/omr/app.py   # optional: keep one reader of each engine warm (about $0.26 an hour; redeploy without it afterwards)
 echo "VITE_OMR_URL=https://<your-workspace>--rubatone-omr-web.modal.run" > .env.local
 cd services/omr && python -m pytest          # service tests (pytest + hypothesis)
 ```
 
-The service accepts uploads only from `localhost` and `*.rubatone.pages.dev`. If you deploy the app under another name, add its address to `ALLOWED_ORIGINS` in `services/omr/app.py`. The web endpoint is always warm (about $5 a month); readers start on demand and stay warm for 20 minutes after use. The service also refuses images with no five-line staff, and caps jobs per day and per address.
+The service accepts uploads only from `localhost` and `*.rubatone.pages.dev`. If you deploy the app under another name, add its address to `ALLOWED_ORIGINS` in `services/omr/app.py`. The web endpoint is always warm (about $5 a month); readers start on demand and stay warm for 20 minutes after use. Each line is read by homr and by Audiveris at the same time and the reading whose bars add up best is kept, so a job takes as long as the slower engine (about 25 s for two full pages when warm). If Audiveris is late or fails, homr's reading is used alone. Audiveris (AGPL) runs unmodified as a separate program in its own container. The service also refuses images with no five-line staff, and caps jobs per day and per address.
 
 ## Project layout
 
@@ -275,7 +284,7 @@ The service accepts uploads only from `localhost` and `*.rubatone.pages.dev`. If
 src/core/      pure domain logic, no I/O: score parser, bar repair, layers, fingering, judge, report, notation, crop, staff detection, key combinations
 src/io/        browser I/O: audio sampler, OMR client, example pieces, saved scores (IndexedDB)
 src/ui/        React screens: practice, game, report, hand size, keyboard check, PDF picker, credits
-services/omr/  Modal service: PDF or line images in, MusicXML out (FastAPI + homr)
+services/omr/  Modal service: PDF or line images in, MusicXML out (FastAPI, homr and Audiveris)
 tests/         unit and property tests; tests/fixtures holds machine-read scores, non-music PDFs and the shared staff-detector cases
 public/        demo pieces and piano samples, with attribution files
 .kiro/         steering, specs, bugfix specs, hooks, custom agents, skill, MCP settings
