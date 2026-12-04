@@ -3,7 +3,7 @@ import { barReport, repairBars } from "../../core/bars";
 import { layerDiff, makeLayer, type HandChoice } from "../../core/layers";
 import { fingerPiece, forNotes } from "../../core/transfer";
 import { concatScores, parseMusicXML } from "../../core/score";
-import { PPQ, type LayerLevel, type Score } from "../../core/types";
+import { PPQ, type LayerLevel, type Note, type Score } from "../../core/types";
 import { audio, loadPiano, playNote } from "../../io/audio";
 import { EXAMPLES } from "../../io/examples";
 import { pollJob, submitPdf } from "../../io/omr";
@@ -93,20 +93,34 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
   const stop = () => { stopRef.current?.(); stopRef.current = null; setPlayTick(null); };
   useEffect(() => stop, []);
 
+  // Playback reads the current layer and hands every frame (via this ref), so changing them while listening
+  // takes effect at once: notes no longer in the layer are cancelled and newly added ones join from the playhead.
+  const playSet = useRef<{ notes: Note[]; loud: Set<string> }>({ notes: [], loud: new Set() });
+  playSet.current = { notes: ranged?.notes ?? [], loud: new Set(chosen?.notes.map((n) => n.id) ?? []) };
+
   const listen = () => {
     if (!ranged) return;
     stop();
-    const c = audio(), t0 = c.currentTime + 0.15, secPerTick = 60 / ((ranged.tempoBpm || 90) * speed * PPQ);
-    const stops = ranged.notes.map((n) => playNote(n.midi, t0 + (n.start - fromTick) * secPerTick, n.duration * secPerTick, chosen?.notes.includes(n) ? 0.55 : 0.25));
-    const endTick = Math.max(...ranged.notes.map((n) => n.start + n.duration));
+    const c = audio(), t0 = c.currentTime + 0.15, base = fromTick, secPerTick = 60 / ((ranged.tempoBpm || 90) * speed * PPQ);
+    const AHEAD = 0.25; // seconds scheduled ahead of the playhead
+    const queued = new Map<string, { stop: () => void; endsAt: number }>();
     let raf = 0;
     const tick = () => {
-      const t = fromTick + (c.currentTime - t0) / secPerTick;
+      const now = c.currentTime, t = base + (now - t0) / secPerTick, horizon = base + (now + AHEAD - t0) / secPerTick;
+      const { notes, loud } = playSet.current;
+      const ids = new Set(notes.map((n) => n.id));
+      for (const [id, q] of queued) if (!ids.has(id) && q.endsAt > now) { q.stop(); queued.delete(id); }
+      for (const n of notes) {
+        if (queued.has(n.id) || n.start < t || n.start >= horizon) continue;
+        const at = t0 + (n.start - base) * secPerTick, dur = n.duration * secPerTick;
+        queued.set(n.id, { stop: playNote(n.midi, at, dur, loud.has(n.id) ? 0.55 : 0.25), endsAt: at + dur });
+      }
+      const endTick = Math.max(base, ...notes.map((n) => n.start + n.duration));
       if (t > endTick) { stop(); return; }
       setPlayTick(t); raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    stopRef.current = () => { cancelAnimationFrame(raf); stops.forEach((s) => s()); };
+    stopRef.current = () => { cancelAnimationFrame(raf); queued.forEach((q) => q.stop()); };
   };
 
   const onUpload = async (file: File) => {
