@@ -26,6 +26,7 @@ a { color: var(--accent); }
 ::selection { background: var(--accent); color: #fff; }
 
 /* --- shell --- */
+.app:has(.panel) { max-width: 1560px; }
 .app { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem 4rem; }
 .top { display: flex; align-items: center; gap: 1.8rem; padding: 1rem 0; border-bottom: 1px solid var(--line-soft); }
 .brand { display: inline-flex; align-items: center; gap: .55rem; font: 700 1.35rem var(--sans); letter-spacing: -.02em; color: var(--ink); text-decoration: none; }
@@ -298,3 +299,20 @@ button.jump.on { background: rgba(157, 140, 255, .22); }
 .foot { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line-soft); font-size: .78rem; color: var(--muted); max-width: none; }
 .foot a { color: var(--accent); }
 .practice .actions button:not(.primary) { background: #fff; }
+
+.top { flex-wrap: wrap; }
+.top-slot { display: contents; }
+.topctl { display: flex; gap: 1.1rem; align-items: center; margin-left: auto; flex-wrap: wrap; }
+.topctl .tc { display: flex; flex-direction: column; gap: 2px; }
+.topctl .tc i { font: 600 .62rem var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-style: normal; padding-left: 4px; }
+.topctl .seg button { padding: .3rem .7rem; flex: none; }
+.topctl .layers4 button { min-width: 2.1rem; font-family: var(--mono); font-weight: 700; }
+.topctl .pair { display: flex; align-items: center; gap: .5rem; padding: .25rem .2rem; }
+.topctl .pair input[type=range] { width: 150px; }
+.topctl .pair b { font: 700 .85rem var(--mono); min-width: 3.4em; }
+.seg.handpick { margin-left: 0; }
+.top-slot:empty + .handpick { margin-left: auto; }
+.side-controls .pair input[type=number] { width: 4rem; }
+.pieceitem.upload span { display: none; }
+.pieceitem.upload b::after { content: ' (printed music, up to 8 pages)'; font-weight: 400; color: var(--muted); font-size: .76rem; }
+.pieceitem span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

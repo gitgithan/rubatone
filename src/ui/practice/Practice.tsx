@@ -34,6 +34,8 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
   const [loadMsg, setLoadMsg] = useState<string | null>(null);
   const [level, setLevel] = useState<LayerLevel>(1);
   const [hands, setHands] = useState<HandChoice>("both");
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById("top-slot")), []);
   const [speed, setSpeed] = useState(0.7);
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(8);
@@ -271,35 +273,35 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
         </div>
         {score && ranged && chosen && (
           <>
-            <h3>Practice</h3>
             <div className="controls side-controls">
-              <label>Layer<span className="layers" role="radiogroup" aria-label="Layer">{LAYERS.map((l) => (
-                <button key={l.level} role="radio" aria-checked={level === l.level} className={level === l.level ? "on" : ""} onClick={() => setLevel(l.level)}><b>{l.level}</b>{l.label.replace(/^\d · /, "")}</button>
-              ))}</span></label>
-              <label>Hands<span className="seg hands" role="radiogroup" aria-label="Hands">{([["L", "Left"], ["both", "Both"], ["R", "Right"]] as [HandChoice, string][]).map(([v, t]) => (
-                <button key={v} role="radio" aria-checked={hands === v} className={`${v} ${hands === v ? "on" : ""}`} onClick={() => setHands(v)}>{t}</button>
-              ))}</span></label>
               <label>Bars<span className="pair"><input type="number" min={1} max={to} value={from} onChange={(e) => setFrom(Math.max(1, Math.min(Number(e.target.value), to)))} />to<input type="number" min={from} max={score.bars.length} value={to} onChange={(e) => setTo(Math.max(from, Math.min(Number(e.target.value), score.bars.length)))} /></span></label>
-              <label>Tempo<span className="pair"><input type="range" min={0.3} max={2} step={0.05} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /><span>{Math.round(speed * 100)}%</span></span></label>
             </div>
             <h3>Fingering</h3>
             <div className="controls side-controls">
-              <label>Hand<span className="sizes seg">{SIZES.map((s) => <button key={s.size} className={size === s.size ? "on" : ""} onClick={() => update({ handSize: s.size })}>{s.label}</button>)}</span></label>
               <a href="#/hand" className="muted measure">Measure your hand</a>
               {kbFit && <KeyboardFitView fit={kbFit} max={settings.keyboard?.max ?? null} />}
               <label>Highlight<select value={mark} onChange={(e) => setMark(e.target.value as typeof mark)}>
                 <option value="added">What this layer adds</option><option value="size">Fingers that change, small vs large hand</option><option value="none">Nothing</option>
               </select></label>
             </div>
-            <h3>Export</h3>
+            <h3>Export this version</h3>
             <div className="exportbox">
-              <p className="muted">This version only: layer {level}, bars {from}-{to}, {hands === "both" ? "both hands" : hands === "R" ? "right hand" : "left hand"}, with your fingering.</p>
               <button onClick={() => setPrintXml(exportDoc()?.xml ?? null)} disabled={printXml !== null}>{printXml !== null ? "Preparing…" : "Print or save as PDF"}</button>
               <button onClick={download}>Download MusicXML</button>
             </div>
           </>
         )}
       </aside>
+      {slot && score && ranged && chosen && createPortal(
+        <div className="topctl">
+          <span className="tc"><i>Layer</i><span className="seg layers4" role="radiogroup" aria-label="Layer">{LAYERS.map((l) => (
+            <button key={l.level} role="radio" aria-checked={level === l.level} title={l.label} className={level === l.level ? "on" : ""} onClick={() => setLevel(l.level)}>{l.level}</button>
+          ))}</span></span>
+          <span className="tc"><i>Hands</i><span className="seg hands" role="radiogroup" aria-label="Hands">{([["L", "Left"], ["both", "Both"], ["R", "Right"]] as [HandChoice, string][]).map(([v, t]) => (
+            <button key={v} role="radio" aria-checked={hands === v} className={`${v} ${hands === v ? "on" : ""}`} onClick={() => setHands(v)}>{t}</button>
+          ))}</span></span>
+          <span className="tc"><i>Tempo</i><span className="pair"><input type="range" min={0.3} max={2} step={0.05} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /><b>{Math.round(speed * 100)}%</b></span></span>
+        </div>, slot)}
       {printXml && createPortal(<div className="print-only"><SheetMusic xml={printXml} tick={null} fromTick={0} print onDrawn={() => setTimeout(() => window.print(), 300)} /></div>, document.body)}
       <div className="main">
       {loadMsg && <p className="status">{loadMsg}</p>}

@@ -24,6 +24,7 @@ export function App() {
           <a href="#/keys" className={route === "keys" ? "on" : ""}>Keyboard check</a>
           <a href="#/practice" className={route === "practice" ? "on" : ""}>Practise</a>
         </nav>
+        <div id="top-slot" className="top-slot" />
         <span className="seg handpick" role="radiogroup" aria-label="Hand size">
           {(["small", "medium", "large"] as const).map((s) => (
             <button key={s} role="radio" aria-checked={(settings.handSize ?? "medium") === s} className={(settings.handSize ?? "medium") === s ? "on" : ""} onClick={() => update({ handSize: s })}>{s[0]!.toUpperCase() + s.slice(1)}</button>
