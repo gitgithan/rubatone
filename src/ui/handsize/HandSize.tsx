@@ -25,6 +25,8 @@ export function HandSizeCheck({ settings, update }: { settings: Settings; update
   const widthPx = keyboardWidthMm(16) * ppm;
   const fits = widthPx + 48 <= vw;
   const found = reach === null ? null : sizeFromReach(reach);
+  /** Measuring a reach sets the hand size straight away, the same for every size. */
+  const measure = (semitone: number) => { setReach(semitone); update({ handSize: sizeFromReach(semitone) }); };
 
   return (
     <section className="panel">
@@ -69,11 +71,11 @@ export function HandSizeCheck({ settings, update }: { settings: Settings; update
                 {keys.filter((k) => !k.black).map((k) => (
                   <rect key={k.semitone} x={k.xMm * ppm} y={0} width={k.widthMm * ppm} height={WHITE_LEN_MM * ppm}
                     className={`white ${reach === k.semitone ? "sel" : ""} ${reach !== null && k.semitone <= reach ? "in" : ""} ${k.semitone === 0 ? "thumb" : ""}`}
-                    onClick={() => setReach(k.semitone)} />
+                    onClick={() => measure(k.semitone)} />
                 ))}
                 {keys.filter((k) => k.black).map((k) => (
                   <rect key={k.semitone} x={k.xMm * ppm} y={0} width={k.widthMm * ppm} height={BLACK_LEN_MM * ppm}
-                    className={`black ${reach === k.semitone ? "sel" : ""}`} onClick={() => setReach(k.semitone)} />
+                    className={`black ${reach === k.semitone ? "sel" : ""}`} onClick={() => measure(k.semitone)} />
                 ))}
                 <text x={11.75 * ppm} y={(WHITE_LEN_MM - 8) * ppm} textAnchor="middle" className="thumb-label" style={{ fontSize: Math.max(11, 3.5 * ppm) }}>thumb</text>
               </g>
@@ -92,9 +94,6 @@ export function HandSizeCheck({ settings, update }: { settings: Settings; update
               </button>
             ))}
           </div>
-          {found && settings.handSize !== found && (
-            <button className="primary big" onClick={() => update({ handSize: found })}>Use {found} hand for fingering</button>
-          )}
           {settings.handSize && <p className="ok">Fingering will be computed for a <b>{settings.handSize}</b> hand.</p>}
         </div>
       )}
