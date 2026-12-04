@@ -8,7 +8,7 @@ import { SheetMusic } from "../sheet/SheetMusic";
 
 const LANES = ["KeyA", "KeyS", "KeyD", "KeyF", "Space", "KeyJ", "KeyK", "KeyL", "Semicolon"];
 const LEAD_IN = 3000, LANE_W = 78, H = 470, HIT_Y = 400, PX_PER_MS = 0.16;
-const COLORS = { L: "#4cc9f0", R: "#ff7f5c" } as const;
+const COLORS = { L: "#3bb3d6", R: "#f0788c" } as const;
 const SANS = "'Space Grotesk Variable', system-ui, sans-serif", MONO = "'JetBrains Mono', ui-monospace, monospace";
 
 export function Game({ score, sheetXml, accompaniment, fingers, flags, speed, fromTick, onDone, onQuit }: {
@@ -70,34 +70,34 @@ export function Game({ score, sheetXml, accompaniment, fingers, flags, speed, fr
         g.clearRect(0, 0, cv.width, cv.height);
         LANES.forEach((code, i) => {
           const x = i * LANE_W;
-          g.fillStyle = open.has(code) ? "#26331a" : i % 2 ? "#10141a" : "#0c0f14";
+          g.fillStyle = open.has(code) ? "#e6defc" : i % 2 ? "#f7f3ff" : "#fdfbff";
           g.fillRect(x, 0, LANE_W, H);
         });
-        g.fillStyle = "#b8f53c"; g.shadowColor = "#b8f53c"; g.shadowBlur = 12; g.fillRect(0, HIT_Y, LANES.length * LANE_W, 3); g.shadowBlur = 0;
+        g.fillStyle = "#7c6cf0"; g.shadowColor = "#7c6cf0"; g.shadowBlur = 10; g.fillRect(0, HIT_Y, LANES.length * LANE_W, 3); g.shadowBlur = 0;
         for (const tg of targets) {
           if (tg.startMs - t > HIT_Y / PX_PER_MS || tg.endMs < t - 600) continue;
           const lane = LANES.indexOf(tg.key), yStart = HIT_Y - (tg.startMs - t) * PX_PER_MS, yEnd = HIT_Y - (tg.endMs - t) * PX_PER_MS;
           g.fillStyle = COLORS[tg.hand]; g.globalAlpha = 0.9;
-          const h = Math.max(10, yStart - yEnd);
+          const h = Math.max(30, yStart - yEnd);
           g.beginPath(); g.roundRect(lane * LANE_W + 8 + (tg.key === "Space" ? (tg.hand === "L" ? -4 : 4) : 0), yStart - h, LANE_W - 16, h, 6); g.fill();
-          g.globalAlpha = 1; g.fillStyle = "#0b0d11"; g.font = `700 13px ${MONO}`; g.textAlign = "center";
-          g.fillText(String(tg.finger), lane * LANE_W + LANE_W / 2, yStart - 5);
+          g.globalAlpha = 1; g.fillStyle = "#fff"; g.font = `700 24px ${MONO}`; g.textAlign = "center";
+          g.fillText(String(tg.finger), lane * LANE_W + LANE_W / 2, yStart - 8);
         }
         LANES.forEach((code, i) => {
           const k = KEYMAP[code]!, x = i * LANE_W + LANE_W / 2;
-          g.fillStyle = "#ece8df"; g.font = `700 16px ${MONO}`; g.textAlign = "center";
+          g.fillStyle = "#2b2a4c"; g.font = `700 17px ${MONO}`; g.textAlign = "center";
           g.fillText(k.label, x, HIT_Y + 30);
-          g.fillStyle = "#8b95a5"; g.font = `12px ${SANS}`;
+          g.fillStyle = "#7a779c"; g.font = `12px ${SANS}`;
           g.fillText(k.hand === "both" ? "thumbs" : `${k.hand === "L" ? "left" : "right"} ${k.finger}`, x, HIT_Y + 48);
           const f = flash.get(code);
           if (f && t - f.at < 450) {
             g.globalAlpha = 1 - (t - f.at) / 450;
-            g.fillStyle = f.text === "perfect" ? "#b8f53c" : f.text === "good" ? "#4cc9f0" : "#f6b93b";
+            g.fillStyle = f.text === "perfect" ? "#2fae7b" : f.text === "good" ? "#3bb3d6" : "#e0902a";
             g.font = `700 14px ${SANS}`; g.fillText(f.text, x, HIT_Y - 14 - (t - f.at) / 20);
             g.globalAlpha = 1;
           }
         });
-        if (t < LEAD_IN) { g.fillStyle = "rgba(236,232,223,.85)"; g.font = `700 48px ${MONO}`; g.textAlign = "center"; g.fillText(String(Math.ceil((LEAD_IN - t) / 1000)), (LANES.length * LANE_W) / 2, 180); }
+        if (t < LEAD_IN) { g.fillStyle = "rgba(43,42,76,.8)"; g.font = `700 48px ${MONO}`; g.textAlign = "center"; g.fillText(String(Math.ceil((LEAD_IN - t) / 1000)), (LANES.length * LANE_W) / 2, 180); }
       }
       if (t - lastSheet > 120) { lastSheet = t; setSheetTick(t < LEAD_IN ? null : fromTick + (t - LEAD_IN) / msPerTick); }
       if (t > lastEnd + 1200) {

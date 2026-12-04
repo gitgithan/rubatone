@@ -17,17 +17,15 @@ export function ReportView({ report, onRetry, onBack, onSlower, keyboardNote = n
       <h3>Bar by bar</h3>
       <div className="bars">
         {r.bars.map((b) => {
-          const tempo = b.meanOffsetMs === null ? "" : b.meanOffsetMs < -40 ? "hurried" : b.meanOffsetMs > 40 ? "dragged" : "";
           return (
-            <div key={b.bar} className={`bar ${tempo}`} title={`Bar ${b.bar}: ${b.hit}/${b.notes} notes${b.meanOffsetMs !== null ? `, average ${Math.round(b.meanOffsetMs)} ms ${b.meanOffsetMs < 0 ? "early" : "late"}` : ""}`}>
-              <div className="fill" style={{ height: `${b.accuracy}%`, background: b.accuracy >= 90 ? "#b8f53c" : b.accuracy >= 70 ? "#f6b93b" : "#ff4d6c" }} />
+            <div key={b.bar} className="bar" title={`Bar ${b.bar}: ${b.hit}/${b.notes} notes${b.meanOffsetMs !== null ? `, average ${Math.round(b.meanOffsetMs)} ms ${b.meanOffsetMs < 0 ? "early" : "late"}` : ""}`}>
+              <div className="fill" style={{ height: `${b.accuracy}%`, background: b.accuracy >= 90 ? "#5fcf9c" : b.accuracy >= 70 ? "#f6b95a" : "#ef6f8a" }} />
               <span>{b.bar}</span>
-              {tempo && <i>{tempo === "hurried" ? "«" : "»"}</i>}
             </div>
           );
         })}
       </div>
-      <p className="muted">Bar height is notes played. « hurried, » dragged (average more than 40 ms early or late).</p>
+      <div className="legend"><span className="sw good" /> 90% or more <span className="sw mid" /> 70-89% <span className="sw low" /> under 70%</div>
       <h3>What to do next</h3>
       {r.suggestions.length === 0 ? <p className="ok">Clean run. Try a fuller layer or a faster tempo.</p> : (
         <ol className="suggest">{r.suggestions.map((s, i) => <li key={i}><span className="area">{s.area}</span>{s.text}</li>)}</ol>

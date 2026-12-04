@@ -64,6 +64,7 @@ export function PianoRoll({ score, fingers, flags, playTick, selected, onSelect,
               <title>{`${noteName(n.midi)} · bar ${n.bar} · ${n.hand === "L" ? "left" : "right"} hand${f ? ` · finger ${f}` : ""}${reason ? ` · ${REASON[reason]}` : ""}`}</title>
               <rect x={x(n.start)} y={y(n.midi)} width={Math.max(4, (n.duration / PPQ) * X_PER_Q - 1.5)} height={ROW + 3} rx={3}
                 className={`note ${n.hand} ${on ? "on" : ""} ${reason ? "flag" : ""} ${added?.has(n.id) ? "added" : ""} ${selected === n.id ? "sel" : ""}`} />
+              {reason && <g className="flagmark"><circle cx={x(n.start) + 4} cy={y(n.midi) - 3} r={6} /><text x={x(n.start) + 4} y={y(n.midi) + 0.5}>!</text></g>}
               {f && <text x={x(n.start) + 3} y={y(n.midi) + ROW + 1} className="fnum">{f}</text>}
             </g>
           );

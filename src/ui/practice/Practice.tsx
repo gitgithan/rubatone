@@ -313,10 +313,9 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
             {bars && bars.needsReview > 0 && <> · <span className="warn-inline">{bars.needsReview} bar{bars.needsReview > 1 ? "s" : ""} need review ({bars.reviewBars.slice(0, 6).join(", ")}{bars.reviewBars.length > 6 ? "…" : ""})</span></>}
             {bars && bars.repaired > 0 && <> · {bars.repaired} repaired automatically</>}
           </div>
-          <p className="muted viewnote">Black notes are this layer, with fingers. Grey notes are masked for now: they show where the full piece adds more. Click a note on the piano roll, or any bar listed below, to mark it on both.</p>
           <SheetMusic xml={sheetXml} tick={playTick ?? cue} fromTick={fromTick} markBar={sel ? sel.bar - from + 1 : null} onSeekBar={seekBar} />
           <PianoRoll score={chosen} added={added} fingers={fingers} flags={flags} playTick={playTick ?? cue} selected={selected} onSelect={setSelected} fromTick={fromTick} onSeek={seek} />
-          <div className="legend"><span className="sw R" /> right hand <span className="sw L" /> left hand <span className="sw flag" /> flagged before you play · numbers are fingers (1 = thumb) · click a note to change its finger · click anywhere else on the sheet or the roll to play from there</div>
+          <div className="legend"><span className="sw R" /> right hand <span className="sw L" /> left hand <span className="sw flag" /> hard spot <span className="sw grey" /> not in this layer · numbers are fingers</div>
           {showAdded && level === 1 && <div className="layerdiff">Layer 1 is the starting point. Pick a higher layer to see what it adds.</div>}
           {showAdded && diff && (
             <div className="layerdiff">
@@ -350,7 +349,7 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
           {flags.length > 0 && (
             <details className="flags" open={flags.length <= 6}>
               <summary>{flags.length} passage{flags.length > 1 ? "s" : ""} flagged before you play</summary>
-              <ul>{flags.filter((f, i) => flags.findIndex((g) => g.noteId === f.noteId && g.reason === f.reason) === i).map((f) => ({ f, n: ranged.notes.find((x) => x.id === f.noteId)! })).sort((a, b) => a.n.start - b.n.start).slice(0, 12).map(({ f }) => f).map((f) => { const n = ranged.notes.find((x) => x.id === f.noteId)!; return <li key={f.noteId + f.reason}><button className={`jump ${selected === f.noteId ? "on" : ""}`} onClick={() => setSelected(f.noteId)}>Bar {n.bar}: {noteName(n.midi, score.keyFifths)}, {reasonText(f.reason)}</button></li>; })}</ul>
+              <ul>{flags.filter((f, i) => flags.findIndex((g) => g.noteId === f.noteId && g.reason === f.reason) === i).map((f) => ({ f, n: ranged.notes.find((x) => x.id === f.noteId)! })).sort((a, b) => a.n.start - b.n.start).slice(0, 12).map(({ f }) => f).map((f) => { const n = ranged.notes.find((x) => x.id === f.noteId)!; return <li key={f.noteId + f.reason}><button className={`jump ${selected === f.noteId ? "on" : ""}`} onClick={() => setSelected(selected === f.noteId ? null : f.noteId)}>Bar {n.bar}: {noteName(n.midi, score.keyFifths)}, {reasonText(f.reason)}</button></li>; })}</ul>
             </details>
           )}
         </>

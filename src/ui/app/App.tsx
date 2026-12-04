@@ -2,11 +2,10 @@ import { useEffect, useState } from "react";
 import { HandSizeCheck } from "../handsize/HandSize";
 import { KeyCheck } from "../keycheck/KeyCheck";
 import { Practice } from "../practice/Practice";
-import { Credits } from "./Credits";
 import { useSettings } from "./settings";
 
-type Route = "home" | "hand" | "keys" | "practice" | "credits";
-const routeOf = (full: string): Route => { const h = full.split("?")[0]; return (h === "#/hand" ? "hand" : h === "#/keys" ? "keys" : h === "#/practice" ? "practice" : h === "#/credits" ? "credits" : "home"); };
+type Route = "home" | "hand" | "keys" | "practice";
+const routeOf = (full: string): Route => { const h = full.split("?")[0]; return (h === "#/hand" ? "hand" : h === "#/keys" ? "keys" : h === "#/practice" ? "practice" : "home"); };
 
 export function App() {
   const [route, setRoute] = useState<Route>(routeOf(location.hash));
@@ -24,17 +23,20 @@ export function App() {
           <a href="#/hand" className={route === "hand" ? "on" : ""}>Hand size</a>
           <a href="#/keys" className={route === "keys" ? "on" : ""}>Keyboard check</a>
           <a href="#/practice" className={route === "practice" ? "on" : ""}>Practise</a>
-          <a href="#/credits" className={route === "credits" ? "on" : ""}>Credits</a>
         </nav>
-        <span className="chip">{settings.handSize ? `Hand: ${settings.handSize}` : "Hand size not set"}</span>
+        <span className="seg handpick" role="radiogroup" aria-label="Hand size">
+          {(["small", "medium", "large"] as const).map((s) => (
+            <button key={s} role="radio" aria-checked={(settings.handSize ?? "medium") === s} className={(settings.handSize ?? "medium") === s ? "on" : ""} onClick={() => update({ handSize: s })}>{s[0]!.toUpperCase() + s.slice(1)}</button>
+          ))}
+        </span>
       </header>
       <main>
         {route === "home" && <Home handSize={settings.handSize} />}
         {route === "hand" && <HandSizeCheck settings={settings} update={update} />}
         {route === "keys" && <KeyCheck settings={settings} update={update} />}
-        {route === "credits" && <Credits />}
         {route === "practice" && <Practice settings={settings} update={update} />}
       </main>
+      <footer className="foot">Piano: Salamander Grand (CC BY 3.0). Scores: Mutopia Project, see the <a href="https://github.com/gitgithan/rubatone#license" target="_blank" rel="noreferrer">licence table</a>. Fonts: Space Grotesk, JetBrains Mono (OFL).</footer>
     </div>
   );
 }
