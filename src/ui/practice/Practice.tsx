@@ -159,37 +159,54 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
 
   return (
     <section className="panel practice">
-      <h1>Practise a piece</h1>
-      <div className="pieces">
-        {EXAMPLES.map((e) => (
-          <button key={e.id} className={`piece ${pieceId === e.id ? "on" : ""}`} onClick={() => { stop(); setPieceId(e.id); }}>
-            <span className="lvl">{e.level}</span><b>{e.title}</b><span>{e.composer}</span><small>{e.source}</small>
-          </button>
-        ))}
-        <label className={`piece upload ${pieceId === "upload" ? "on" : ""}`}>
-          <span className="lvl">Your score</span><b>Upload a PDF</b><span>Up to 8 pages, printed music</span><small>Your PDF is sent to the score-reading service and deleted after the result is fetched.</small>
-          <input type="file" accept="application/pdf" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onUpload(f); }} />
-        </label>
-      </div>
+      <aside className="side">
+        <div className="actions">
+          {score && chosen ? (
+            <>
+              {playTick === null ? <button onClick={listen}>▶ Listen</button> : <button onClick={stop}>■ Stop</button>}
+              <button className="primary" onClick={() => { stop(); setMode("game"); }}>Play on the keyboard →</button>
+            </>
+          ) : <span className="muted">Pick a piece</span>}
+        </div>
+        <h3>Piece</h3>
+        <div className="piecelist">
+          {EXAMPLES.map((e) => (
+            <button key={e.id} className={`pieceitem ${pieceId === e.id ? "on" : ""}`} onClick={() => { stop(); setPieceId(e.id); }} title={e.source}>
+              <b>{e.title}</b><span>{e.composer} · <em>{e.level}</em></span>
+            </button>
+          ))}
+          <label className={`pieceitem upload ${pieceId === "upload" ? "on" : ""}`}>
+            <b>Upload a PDF…</b><span>Printed music, up to 8 pages. Sent to the score reader and deleted after reading.</span>
+            <input type="file" accept="application/pdf" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onUpload(f); }} />
+          </label>
+        </div>
+        {score && ranged && chosen && (
+          <>
+            <h3>Practice</h3>
+            <div className="controls side-controls">
+              <label>Layer<select value={level} onChange={(e) => setLevel(Number(e.target.value) as LayerLevel)}>{LAYERS.map((l) => <option key={l.level} value={l.level}>{l.label}</option>)}</select></label>
+              <label>Hands<select value={hands} onChange={(e) => setHands(e.target.value as HandChoice)}><option value="R">Right only</option><option value="L">Left only</option><option value="both">Both</option></select></label>
+              <label>Bars<span className="pair"><input type="number" min={1} max={to} value={from} onChange={(e) => setFrom(Math.max(1, Math.min(Number(e.target.value), to)))} />to<input type="number" min={from} max={score.bars.length} value={to} onChange={(e) => setTo(Math.max(from, Math.min(Number(e.target.value), score.bars.length)))} /></span></label>
+              <label>Tempo<span className="pair"><input type="range" min={0.5} max={1} step={0.05} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /><span>{Math.round(speed * 100)}%</span></span></label>
+            </div>
+            <h3>Fingering</h3>
+            <div className="controls side-controls">
+              <label>Hand<span className="sizes">{SIZES.map((s) => <button key={s.size} className={size === s.size ? "on" : ""} onClick={() => update({ handSize: s.size })}>{s.label}</button>)}</span></label>
+              <a href="#/hand" className="muted measure">Measure your hand</a>
+              <label>Highlight<select value={mark} onChange={(e) => setMark(e.target.value as typeof mark)}>
+                <option value="added">What this layer adds</option><option value="size">Fingers that change, small vs large hand</option><option value="none">Nothing</option>
+              </select></label>
+            </div>
+          </>
+        )}
+      </aside>
+      <div className="main">
       {loadMsg && <p className="status">{loadMsg}</p>}
       {pdf && <PdfPicker file={pdf} onCancel={() => setPdf(null)}
         onImages={(imgs) => void runJob(() => submitImages(imgs), pdf.name.replace(/\.pdf$/i, ""), imgs.length === 1 ? "selection" : "selections")}
         onWholePdf={() => void runJob(() => submitPdf(pdf), pdf.name.replace(/\.pdf$/i, ""), "pages")} />}
       {score && ranged && chosen && fing && (
         <>
-          <div className="controls">
-            <label>Layer<select value={level} onChange={(e) => setLevel(Number(e.target.value) as LayerLevel)}>{LAYERS.map((l) => <option key={l.level} value={l.level}>{l.label}</option>)}</select></label>
-            <label>Hands<select value={hands} onChange={(e) => setHands(e.target.value as HandChoice)}><option value="R">Right only</option><option value="L">Left only</option><option value="both">Both</option></select></label>
-            <label>Bars<input type="number" min={1} max={to} value={from} onChange={(e) => setFrom(Math.max(1, Math.min(Number(e.target.value), to)))} />to<input type="number" min={from} max={score.bars.length} value={to} onChange={(e) => setTo(Math.max(from, Math.min(Number(e.target.value), score.bars.length)))} /></label>
-            <label>Tempo<input type="range" min={0.5} max={1} step={0.05} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /><span>{Math.round(speed * 100)}%</span></label>
-            <span className="sizes">Hand
-              {SIZES.map((s) => <button key={s.size} className={size === s.size ? "on" : ""} onClick={() => update({ handSize: s.size })}>{s.label}</button>)}
-              <a href="#/hand" className="muted">measure</a>
-            </span>
-            <label>Highlight<select value={mark} onChange={(e) => setMark(e.target.value as typeof mark)}>
-              <option value="added">What this layer adds</option><option value="size">Fingers that change, small vs large hand</option><option value="none">Nothing</option>
-            </select></label>
-          </div>
           <div className="summary">
             <b>{score.title}</b> · {score.timeSignature.beats}/{score.timeSignature.beatType} · {score.tempoBpm} bpm · {chosen.notes.length} notes to play
             {bars && bars.needsReview > 0 && <> · <span className="warn-inline">{bars.needsReview} bar{bars.needsReview > 1 ? "s" : ""} need review ({bars.reviewBars.slice(0, 6).join(", ")}{bars.reviewBars.length > 6 ? "…" : ""})</span></>}
@@ -235,12 +252,9 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
               <ul>{flags.filter((f, i) => flags.findIndex((g) => g.noteId === f.noteId && g.reason === f.reason) === i).map((f) => ({ f, n: ranged.notes.find((x) => x.id === f.noteId)! })).sort((a, b) => a.n.start - b.n.start).slice(0, 12).map(({ f }) => f).map((f) => { const n = ranged.notes.find((x) => x.id === f.noteId)!; return <li key={f.noteId + f.reason}><button className={`jump ${selected === f.noteId ? "on" : ""}`} onClick={() => setSelected(f.noteId)}>Bar {n.bar}: {noteName(n.midi, score.keyFifths)}, {reasonText(f.reason)}</button></li>; })}</ul>
             </details>
           )}
-          <div className="row">
-            {playTick === null ? <button onClick={listen}>▶ Listen</button> : <button onClick={stop}>■ Stop</button>}
-            <button className="primary big" onClick={() => { stop(); setMode("game"); }}>Play it on the keyboard →</button>
-          </div>
         </>
       )}
+      </div>
     </section>
   );
 }

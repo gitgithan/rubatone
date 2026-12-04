@@ -166,3 +166,29 @@ button.jump.on { background: rgba(29, 78, 216, .15); }
 .picker-foot { display: flex; align-items: center; gap: .5rem; margin-top: .6rem; flex-wrap: wrap; }
 .picker-foot .grow { flex: 1; }
 .picker-foot .primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+/* Practice: settings in a left panel so the music and the Listen / Play buttons stay in view. */
+.app:has(.practice) { max-width: 1560px; }
+.panel.practice { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 1.4rem; padding-top: 1.2rem; align-items: start; }
+.practice .side { position: sticky; top: .8rem; max-height: calc(100vh - 1.6rem); overflow-y: auto; font-family: system-ui; font-size: .9rem; padding-right: .3rem; }
+.practice .side h3 { font: 700 .72rem system-ui; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 1rem 0 .4rem; }
+.practice .actions { display: flex; flex-direction: column; gap: .45rem; }
+.practice .actions button { width: 100%; padding: .65rem; font-size: 1rem; }
+.piecelist { display: flex; flex-direction: column; gap: .35rem; }
+.pieceitem { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: .1rem; width: 100%; padding: .5rem .65rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; }
+.pieceitem b { font: 600 .92rem Georgia, serif; }
+.pieceitem span { color: var(--muted); font-size: .78rem; }
+.pieceitem em { font-style: normal; color: var(--accent); }
+.pieceitem.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.pieceitem:focus-visible { outline: 2px solid var(--accent); }
+.pieceitem.upload input { margin-top: .3rem; font-size: .75rem; max-width: 100%; }
+.side-controls { flex-direction: column; align-items: stretch; gap: .55rem; margin: 0; }
+.side-controls label { flex-direction: column; align-items: stretch; gap: .2rem; }
+.side-controls select { width: 100%; }
+.side-controls .pair { display: flex; align-items: center; gap: .4rem; }
+.side-controls .pair input[type=range] { flex: 1; accent-color: var(--accent); }
+.side-controls .sizes { display: flex; gap: .25rem; }
+.side-controls .sizes button { flex: 1; }
+.side-controls .measure { font-size: .8rem; margin-top: -.3rem; }
+.practice .main { min-width: 0; }
+.practice .main .summary { margin-top: 0; }
+@media (max-width: 900px) { .panel.practice { grid-template-columns: 1fr; } .practice .side { position: static; max-height: none; } }
