@@ -9,7 +9,7 @@ Every defect found while building Rubatone: who or what found it, how, and where
 | Kiro `pbt-verifier` (fingering properties) | 4 + 1 config | 4 + 1 config (fixed by Kiro) | | |
 | Property tests (fast-check, hypothesis) | 5 | 5 | | |
 | Live service tests | 2 | 2 | | |
-| Kiro `contract-auditor` (wave 2 review) | 14 | | | 14 (Kiro fixing the top 6) |
+| Kiro `contract-auditor` (wave 2 review) | 14 | 8 (fixed by Kiro) | 1 (OMR reply) | 5 |
 | User testing | 4 | 4 | | |
 
 ## Found by Kiro agents
@@ -60,3 +60,5 @@ Every defect found while building Rubatone: who or what found it, how, and where
 - **Fingering engine (P1-P4)**: Kiro's own failing properties, then Kiro's fix: a finger-skip cost, five-finger windows searched as one unit, a same-finger octave counted as a shift, and extra chord notes fingered and flagged. 86 tests passed after the fix, with no test changed.
 - **Bar repair (F6, F7, F10, F17 from Kiro's wave 1 review)**: Kiro wrote a bugfix spec and 13 new property tests (83 to 96 tests), then the fix: exact unique fits only, under-full bars repaired, pickup bars, triplet values.
 - **Wave 2 review**: Kiro's report is in [`docs/reviews/wave2-contract-auditor.md`](reviews/wave2-contract-auditor.md). Its top risk is licence and credit for the samples and Moonlight (CC BY / CC BY-SA).
+- **Wave 2 review fixes (findings 1-8, 10)**: Kiro fixed its own findings: licence table and credits page, one Space press per thumb note (a failing property first, bugfix spec `space-press-two-notes`), settings that survive blocked storage, an upload notice, OMR reply validation, and keys released when the window loses focus. Tests went from 109 to 122.
+- **Finger spans (user-found)**: Kiro wrote bugfix spec `fingering-finger-span` and properties P5-P7, which failed on the old engine (e.g. octave 35+47 on 2-5), then replaced the linear span model with a per-finger-pair table.
