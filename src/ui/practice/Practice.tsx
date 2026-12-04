@@ -198,7 +198,7 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
       onDone={(r) => { setReport(r); setMode("report"); }} onQuit={() => setMode("preview")} />;
   }
   if (mode === "report" && report) {
-    return <ReportView report={report} keyboardNote={kbFit && (kbFit.overMax || kbFit.untested.length > 0) ? (kbFit.overMax ? `This passage needs ${kbFit.maxNeeded} keys at once, more than your keyboard registered in the keyboard check. Misses where many keys are held may be the keyboard, not you.` : `${kbFit.untested.length} key combination${kbFit.untested.length > 1 ? "s" : ""} in this passage ${kbFit.untested.length > 1 ? "were" : "was"} not confirmed in the keyboard check (bars ${[...new Set(kbFit.untested.flatMap((c) => c.bars))].sort((a, b) => a - b).slice(0, 6).join(", ")}). Misses there may be the keyboard, not you.`) : null} onRetry={() => setMode("game")} onBack={() => setMode("preview")} onSlower={() => { setSpeed((s) => Math.max(0.5, Math.round((s - 0.1) * 10) / 10)); setMode("preview"); }} />;
+    return <ReportView report={report} keyboardNote={kbFit && (kbFit.overMax || kbFit.untested.length > 0) ? (kbFit.overMax ? `This passage needs ${kbFit.maxNeeded} keys at once, more than your keyboard registered in the keyboard check. Misses where many keys are held may be the keyboard, not you.` : `${kbFit.untested.length} key combination${kbFit.untested.length > 1 ? "s" : ""} in this passage ${kbFit.untested.length > 1 ? "were" : "was"} not confirmed in the keyboard check (bars ${[...new Set(kbFit.untested.flatMap((c) => c.bars))].sort((a, b) => a - b).slice(0, 6).join(", ")}). Misses there may be the keyboard, not you.`) : null} onRetry={() => setMode("game")} onBack={() => setMode("preview")} onSlower={() => { setSpeed((s) => Math.max(0.3, Math.round((s - 0.1) * 10) / 10)); setMode("preview"); }} />;
   }
 
   return (
@@ -239,7 +239,7 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
               <label>Layer<select value={level} onChange={(e) => setLevel(Number(e.target.value) as LayerLevel)}>{LAYERS.map((l) => <option key={l.level} value={l.level}>{l.label}</option>)}</select></label>
               <label>Hands<select value={hands} onChange={(e) => setHands(e.target.value as HandChoice)}><option value="R">Right only</option><option value="L">Left only</option><option value="both">Both</option></select></label>
               <label>Bars<span className="pair"><input type="number" min={1} max={to} value={from} onChange={(e) => setFrom(Math.max(1, Math.min(Number(e.target.value), to)))} />to<input type="number" min={from} max={score.bars.length} value={to} onChange={(e) => setTo(Math.max(from, Math.min(Number(e.target.value), score.bars.length)))} /></span></label>
-              <label>Tempo<span className="pair"><input type="range" min={0.5} max={1} step={0.05} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /><span>{Math.round(speed * 100)}%</span></span></label>
+              <label>Tempo<span className="pair"><input type="range" min={0.3} max={2} step={0.05} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /><span>{Math.round(speed * 100)}%</span></span></label>
             </div>
             <h3>Fingering</h3>
             <div className="controls side-controls">
