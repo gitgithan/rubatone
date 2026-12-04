@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { makeLayer, layerStats } from "../../src/core/layers";
+import { makeLayer, layerStats, layerDiff } from "../../src/core/layers";
+import { readFileSync } from "node:fs";
+import { parseMusicXML } from "../../src/core/score";
 import { PPQ, type LayerLevel, type Note, type Score } from "../../src/core/types";
 
 const BAR = 4 * PPQ;
@@ -133,5 +135,23 @@ describe("layers examples", () => {
     const st = layerStats(base);
     expect(st.levels[4]).toEqual({ L: 4, R: 0, total: 4 });
     expect(st.levels[1].total).toBe(1);
+  });
+});
+
+describe("layer diff (R9.5)", () => {
+  const PIECES = ["ode_to_joy", "moonlight_sonata_mvt1", "clair_de_lune"];
+  it("property: the layer below plus the added notes is exactly this layer, and per-bar counts sum to the total", () => {
+    fc.assert(fc.property(fc.constantFrom(...PIECES), fc.constantFrom<LayerLevel>(2, 3, 4), fc.constantFrom<"both" | "L" | "R">("both", "L", "R"), (p, lvl, hands) => {
+      const s = parseMusicXML(readFileSync(`public/examples/${p}.musicxml`, "utf8"));
+      const d = layerDiff(s, lvl, hands);
+      const below = makeLayer(s, (lvl - 1) as LayerLevel, hands).notes.map((n) => n.id);
+      const here = makeLayer(s, lvl, hands).notes.map((n) => n.id).sort();
+      expect([...below, ...d.added.map((n) => n.id)].sort()).toEqual(here);
+      expect(d.byBar.reduce((a, b) => a + b.added, 0)).toBe(d.added.length);
+    }), { numRuns: 27, seed: 20261204 });
+  });
+  it("layer 1 has nothing below it", () => {
+    const s = parseMusicXML(readFileSync("public/examples/ode_to_joy.musicxml", "utf8"));
+    expect(layerDiff(s, 1, "both").added).toEqual([]);
   });
 });

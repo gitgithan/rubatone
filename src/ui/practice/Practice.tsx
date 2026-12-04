@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { barReport, repairBars } from "../../core/bars";
-import { makeLayer, type HandChoice } from "../../core/layers";
+import { layerDiff, makeLayer, type HandChoice } from "../../core/layers";
 import { fingerPiece, forNotes } from "../../core/transfer";
 import { concatScores, parseMusicXML } from "../../core/score";
 import { PPQ, type LayerLevel, type Score } from "../../core/types";
@@ -36,7 +36,9 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
   const [playTick, setPlayTick] = useState<number | null>(null);
   const [mode, setMode] = useState<"preview" | "game" | "report">("preview");
   const [view, setView] = useState<"sheet" | "roll">("sheet");
-  const [compare, setCompare] = useState(false);
+  // One comparison at a time, in one accent colour: what this layer adds, or fingers that change with hand size.
+  const [mark, setMark] = useState<"added" | "size" | "none">("added");
+  const compare = mark === "size", showAdded = mark === "added";
   const [report, setReport] = useState<RunReport | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
   const size = settings.handSize ?? "medium";
@@ -76,13 +78,16 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
     const lg = forNotes(fingerPiece(score, "large", fixed), chosen.notes, "large");
     return chosen.notes.filter((n) => sm.fingers[n.id] !== lg.fingers[n.id]).map((n) => ({ n, small: sm.fingers[n.id]!, large: lg.fingers[n.id]! }));
   }, [compare, score, chosen, fixed]);
+  // What this layer adds over the one below, in the chosen bars and hands (R9.5).
+  const diff = useMemo(() => (score && level > 1 ? layerDiff(score, level, hands, (n) => n.bar >= from && n.bar <= to) : null), [score, level, hands, from, to]);
+  const added = useMemo(() => new Set(showAdded && diff ? diff.added.map((n) => n.id) : []), [showAdded, diff]);
   const fromTick = ranged?.bars[0]?.start ?? 0;
   // Full score for the chosen bars, with the layer's notes (for the chosen hands) in ink and the rest masked in grey (R9.1).
   const sheetXml = useMemo(() => {
     if (!score || !chosen) return "";
     const inRange = { ...score, notes: score.notes.filter((n) => n.bar >= from && n.bar <= to), bars: score.bars.filter((b) => b.number >= from && b.number <= to) };
-    return toNotationXML(inRange, { shown: new Set(chosen.notes.map((n) => n.id)), fingers, highlight: new Set(sizeDiff.map((d) => d.n.id)) });
-  }, [score, chosen, fingers, from, to, sizeDiff]);
+    return toNotationXML(inRange, { shown: new Set(chosen.notes.map((n) => n.id)), fingers, highlight: new Set(sizeDiff.map((d) => d.n.id)), added });
+  }, [score, chosen, fingers, from, to, sizeDiff, added]);
   const bars = score ? barReport(score) : null;
   const sel = selected ? ranged?.notes.find((n) => n.id === selected) : undefined;
 
@@ -158,7 +163,9 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
               {SIZES.map((s) => <button key={s.size} className={size === s.size ? "on" : ""} onClick={() => update({ handSize: s.size })}>{s.label}</button>)}
               <a href="#/hand" className="muted">measure</a>
             </span>
-            <label className="cmp"><input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} />Compare small vs large</label>
+            <label>Highlight<select value={mark} onChange={(e) => setMark(e.target.value as typeof mark)}>
+              <option value="added">What this layer adds</option><option value="size">Fingers that change, small vs large hand</option><option value="none">Nothing</option>
+            </select></label>
           </div>
           <div className="summary">
             <b>{score.title}</b> · {score.timeSignature.beats}/{score.timeSignature.beatType} · {score.tempoBpm} bpm · {chosen.notes.length} notes to play
@@ -167,8 +174,20 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
           </div>
           <div className="viewtabs"><button className={view === "sheet" ? "on" : ""} onClick={() => setView("sheet")}>Sheet music</button><button className={view === "roll" ? "on" : ""} onClick={() => setView("roll")}>Piano roll</button>
             <span className="muted">Black notes are this layer, with fingers. Grey notes are masked for now: they show where the full piece adds more.</span></div>
-          {view === "sheet" ? <SheetMusic xml={sheetXml} tick={playTick} fromTick={fromTick} /> : <PianoRoll score={chosen} fingers={fingers} flags={flags} playTick={playTick} selected={selected} onSelect={setSelected} fromTick={fromTick} />}
+          {view === "sheet" ? <SheetMusic xml={sheetXml} tick={playTick} fromTick={fromTick} /> : <PianoRoll score={chosen} added={added} fingers={fingers} flags={flags} playTick={playTick} selected={selected} onSelect={setSelected} fromTick={fromTick} />}
           {view === "roll" && <div className="legend"><span className="sw R" /> right hand <span className="sw L" /> left hand <span className="sw flag" /> flagged before you play · numbers are fingers (1 = thumb) · click a note to change its finger</div>}
+          {showAdded && level === 1 && <div className="layerdiff">Layer 1 is the starting point. Pick a higher layer to see what it adds.</div>}
+          {showAdded && diff && (
+            <div className="layerdiff">
+              {diff.added.length === 0 ? <span>Layer {level} adds no notes to layer {level - 1} in these bars{diff.lengthChanged.length ? `; ${diff.lengthChanged.length} notes are played at their written length instead of held` : ""}.</span> : (
+                <>
+                  <b>Layer {level} adds {diff.added.length} note{diff.added.length > 1 ? "s" : ""}</b> to layer {level - 1} (orange)
+                  {diff.lengthChanged.length > 0 && <>, and {diff.lengthChanged.length} held note{diff.lengthChanged.length > 1 ? "s" : ""} go back to their written length</>}:
+                  <span className="diffbars">{diff.byBar.map((b) => <span key={b.bar}>bar {b.bar} <b>+{b.added}</b></span>)}</span>
+                </>
+              )}
+            </div>
+          )}
           {compare && (
             <div className="sizediff">
               {sizeDiff.length === 0 ? <span>Small and large hands use the same fingers in these bars.</span> : (

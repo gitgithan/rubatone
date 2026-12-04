@@ -10,8 +10,8 @@ export const reasonText = (r: FingeringFlag["reason"]) => REASON[r];
 
 const X_PER_Q = 56, ROW = 8;
 
-export function PianoRoll({ score, fingers, flags, playTick, selected, onSelect, fromTick = 0 }: {
-  score: Score; fingers: Record<string, number>; flags: FingeringFlag[]; playTick: number | null;
+export function PianoRoll({ score, fingers, flags, playTick, selected, onSelect, fromTick = 0, added }: {
+  added?: Set<string>; score: Score; fingers: Record<string, number>; flags: FingeringFlag[]; playTick: number | null;
   selected: string | null; onSelect: (id: string) => void; fromTick?: number;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -48,7 +48,7 @@ export function PianoRoll({ score, fingers, flags, playTick, selected, onSelect,
             <g key={n.id} onClick={() => onSelect(n.id)} className="note-g">
               <title>{`${noteName(n.midi)} · bar ${n.bar} · ${n.hand === "L" ? "left" : "right"} hand${f ? ` · finger ${f}` : ""}${reason ? ` · ${REASON[reason]}` : ""}`}</title>
               <rect x={x(n.start)} y={y(n.midi)} width={Math.max(4, (n.duration / PPQ) * X_PER_Q - 1.5)} height={ROW + 3} rx={3}
-                className={`note ${n.hand} ${on ? "on" : ""} ${reason ? "flag" : ""} ${selected === n.id ? "sel" : ""}`} />
+                className={`note ${n.hand} ${on ? "on" : ""} ${reason ? "flag" : ""} ${added?.has(n.id) ? "added" : ""} ${selected === n.id ? "sel" : ""}`} />
               {f && <text x={x(n.start) + 3} y={y(n.midi) + ROW + 1} className="fnum">{f}</text>}
             </g>
           );

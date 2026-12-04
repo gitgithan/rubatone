@@ -94,3 +94,17 @@ export function layerStats(score: Score): LayerStats {
   }
   return { levels };
 }
+
+export interface LayerDiff { added: Note[]; lengthChanged: Note[]; byBar: { bar: number; added: number }[] }
+
+/** What layer `level` adds over the layer below (R9.5). Layers nest, so going up only adds notes. */
+export function layerDiff(score: Score, level: LayerLevel, hands: HandChoice, keep: (n: Note) => boolean = () => true): LayerDiff {
+  if (level === 1) return { added: [], lengthChanged: [], byBar: [] };
+  const below = new Map(makeLayer(score, (level - 1) as LayerLevel, hands).notes.map((n) => [n.id, n]));
+  const here = makeLayer(score, level, hands).notes.filter(keep);
+  const added = here.filter((n) => !below.has(n.id));
+  const lengthChanged = here.filter((n) => below.has(n.id) && below.get(n.id)!.duration !== n.duration);
+  const counts = new Map<number, number>();
+  for (const n of added) counts.set(n.bar, (counts.get(n.bar) ?? 0) + 1);
+  return { added, lengthChanged, byBar: [...counts].sort((a, b) => a[0] - b[0]).map(([bar, c]) => ({ bar, added: c })) };
+}
