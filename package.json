@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "deploy:web": "vite build && npx -y wrangler pages deploy dist --project-name rubatone --branch main",
+    "deploy:omr": "modal deploy services/omr/app.py"
   },
   "license": "MIT",
   "devDependencies": {

@@ -10,7 +10,8 @@ Every defect found while building Rubatone: who or what found it, how, and where
 | Property tests (fast-check, hypothesis) | 5 | 5 | | |
 | Live service tests | 2 | 2 | | |
 | Kiro `contract-auditor` (wave 2 review) | 14 | 8 (fixed by Kiro) | 1 (OMR reply) | 5 |
-| User testing | 4 | 4 | | |
+| Kiro (melodic fingering on the era pieces) | 3 | 3 (fixed by Kiro) | | |
+| User testing | 7 | 6 | | 1 (WSL upload speed, not the app) |
 | Code reading | 1 | 1 | | |
 
 ## Found by Kiro agents
@@ -34,6 +35,13 @@ Every defect found while building Rubatone: who or what found it, how, and where
 | P3 | Octave leap on the same finger not flagged (user saw C4 then C5 both thumb) | `pbt-verifier` property | Fixed by Kiro (T21) | `.kiro/specs/fingering-octave-shift/bugfix.md` |
 | P4 | Example pieces have notes without a finger | `pbt-verifier` property | Fixed by Kiro (T21) | `tests/core/fingering-pbt.test.ts` |
 | K1 | `pbt-verifier` profile: a catch-all write deny blocked its own allowed folders | The agent reported the block and refused to work around it | Fixed | lesson L-14 |
+
+## Found by Kiro: melodic fingering (properties P8-P10)
+| Bug | How Kiro proved it | Status | Evidence |
+|---|---|---|---|
+| Minuet in G, opening leap D5-G4: fingered 2 1 2 3 4 5, so the hand starts out of position (editions: 5 1 2 3 4 5) | P8 "a phrase-opening leap of 5-7 semitones sets a five-finger position" failed | Fixed by Kiro | `.kiro/specs/fingering-melody-position/`, commit 24ea070 |
+| Nocturne, neighbour figure G5-F5-G5-F5 fingered with the thumb (2 1 2 1) | P9 "no thumb in a repeated neighbour-note figure" failed | Fixed by Kiro | same |
+| Hand size changed fingers where reach cannot matter: Nocturne 52 of 124 notes differed small vs large; a bass note after a big leap got 4, 3 or 5 by size | P10 "steps of 0-2 semitones and hand shifts do not depend on hand size" failed | Fixed by Kiro: now 42 differ, all on 5-8 semitone leaps where reach does matter | same; lesson L-20 |
 
 ## Found by property tests
 | Bug | Property that failed | Status | Evidence |
@@ -61,6 +69,10 @@ Every defect found while building Rubatone: who or what found it, how, and where
 | "It seems like it's all right hand" | Practice screen defaulted to the right hand only | Fixed: both hands by default (R11.2) |
 | "Lower notes get higher fingers on the right hand" | Partly the left hand's correct mirror fingering; partly real engine defects | Real defects confirmed by Kiro as P1 and P3 |
 | Fingering changed between layers, so learning did not transfer | Fingering was computed per layer | Fixed: computed once on the full score (R9.4) |
+| "Listen should respond to my dropdown change across layers immediately" | Playback scheduled every note at the start | Fixed: notes are scheduled 0.25 s ahead from the current layer |
+| "Respond to tempo slider change immediately" | Tempo was fixed when Listen started | Fixed: the playhead is a musical clock read every frame; queued notes are rescheduled. Measured: playhead speed ×1.95 the moment the slider moves from 50% to 100% |
+| "We need guards to prevent users uploading rubbish that's not even sheet music" | Any image or PDF went to homr, which costs a reader container and returns a generic error | Fixed: five-line staff detector in the browser before upload and on the server before homr (`NOT_SHEET_MUSIC`); being reviewed by Kiro |
+| "PDF upload is too slow" | Measured: from inside WSL2 uploads run at about 39 KB/s against 680 KB/s from Windows on the same network; from Windows, two selected lines read in about 14 s warm | Open (machine network, not the app); reading sped up by baking homr's weights into the image |
 | "Moonlight bar 4, left-hand octave fingered 3-5: impossible" | Span model is linear in finger distance (`natural = REACH × fingers apart / 4`), so 2-5 or 3-5 is allowed to reach most of an octave; outer-finger span is only a soft cost | Fixed by Kiro: span table per finger pair, practical span a hard limit; properties P5-P7 failed first (bugfix spec `fingering-finger-span`) |
 
 What Kiro did to fix each of these, with commits and test counts, is in the Kiro ledger: [`kiro.md`](kiro.md).
