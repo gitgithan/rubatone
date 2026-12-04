@@ -6,6 +6,10 @@
 
 🚀 **Try it:** https://rubatone.pages.dev
 
+🎬 **Demo video:** https://www.youtube.com/watch?v=c0TJjZCYg8Q
+
+[![Watch the Rubatone demo on YouTube](https://img.youtube.com/vi/c0TJjZCYg8Q/hqdefault.jpg)](https://www.youtube.com/watch?v=c0TJjZCYg8Q)
+
 ## 📸 See it
 
 | | |
