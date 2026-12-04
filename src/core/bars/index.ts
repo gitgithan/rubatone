@@ -17,6 +17,23 @@ const keyOf = (voices: Item[][]) =>
   voices.map((v) => v.map((o) => `${o.note.id}:${o.offset}:${o.duration}`).join("|")).join("#");
 const barEnd = (voices: Item[][]) => voices.reduce((m, v) => Math.max(m, end(v)), 0);
 
+/**
+ * Simile triplets: printed editions mark the "3" on the first bars only, and homr reads the later figures as
+ * plain eighths. A voice that ends at exactly 3/2 of the bar is read as triplets (all offsets and durations
+ * times 2/3), provided every scaled value is an integer tick and every scaled duration is standard.
+ */
+function scaleTriplets(items: Item[], expected: number): Item[] | null {
+  if (items.length === 0 || end(items) * 2 !== expected * 3) return null;
+  const scaled: Item[] = [];
+  for (const it of items) {
+    const o = it.offset * 2;
+    const d = it.duration * 2;
+    if (o % 3 !== 0 || d % 3 !== 0 || !STANDARD_DURATIONS.includes(d / 3)) return null;
+    scaled.push({ ...it, offset: o / 3, duration: d / 3 });
+  }
+  return scaled;
+}
+
 /** Try every single-note shortening; return the unique voice that ends exactly at `expected`, or null. */
 function fixVoice(items: Item[], expected: number): Item[] | null {
   const exact = new Map<string, Item[]>();
@@ -99,7 +116,7 @@ export function repairBars(score: Score): Score {
     let lists: Item[][] = [...voices.values()].map((items) => items.sort((a, b) => a.offset - b.offset || cmp(a.note, b.note)));
     lists = lists.map((cur) => {
       if (end(cur) <= bar.expected) return cur;
-      const fixed = fixVoice(cur, bar.expected);
+      const fixed = scaleTriplets(cur, bar.expected) ?? fixVoice(cur, bar.expected);
       if (fixed) { changed = true; return fixed; }
       unresolved = true;
       return cur;
