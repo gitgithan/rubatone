@@ -2,6 +2,8 @@
 
 > 🎶 Learn a piano piece on the computer keyboard you already have, with fingering that fits your hand and notes added layer by layer.
 
+![Rubatone, the Frankenstein champion: a piano stitched together from parts never meant to meet: scanned sheet music, a neural music reader, serverless containers, a notation engraver, falling-note lanes, a credit card ruler and a QWERTY keyboard](docs/images/frankenstein_summary.jpg)
+
 🚀 **Try it:** https://rubatone.pages.dev
 
 ## 📸 See it
