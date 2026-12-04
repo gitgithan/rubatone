@@ -1,14 +1,35 @@
 // Fingering search: Viterbi over onset groups, one hand at a time. Pure and deterministic.
 import type { FingeringFlag, FingeringResult, Hand, HandSize, Note } from "../types";
 
-export const REACH: Record<HandSize, number> = { small: 12, medium: 14, large: 16 };
+/**
+ * Span per finger pair in semitones for a medium hand, in the style of Parncutt et al. (1997).
+ * `comfort` is the span that costs nothing, `max` the practical maximum. A chord may not exceed
+ * `max` (hard limit, with a stretch fallback). See .kiro/specs/fingering-finger-span/bugfix.md.
+ * Real hands are not linear in finger distance: the thumb pairs span far more than the others.
+ */
+const SPAN: Record<string, { comfort: number; max: number }> = {
+  "1-2": { comfort: 8, max: 10 }, "1-3": { comfort: 10, max: 12 }, "1-4": { comfort: 11, max: 13 }, "1-5": { comfort: 12, max: 14 },
+  "2-3": { comfort: 3, max: 4 }, "2-4": { comfort: 5, max: 6 }, "2-5": { comfort: 7, max: 9 },
+  "3-4": { comfort: 2, max: 3 }, "3-5": { comfort: 4, max: 6 }, "4-5": { comfort: 2, max: 3 },
+};
+/** Hand size scale in percent. Larger hands never get a smaller span. */
+const SCALE: Record<HandSize, number> = { small: 85, medium: 100, large: 115 };
+
+/** Practical maximum span between two different fingers, whole semitones. */
+export function maxSpan(fa: number, fb: number, size: HandSize): number {
+  return Math.round((SPAN[`${Math.min(fa, fb)}-${Math.max(fa, fb)}`]!.max * SCALE[size]) / 100);
+}
+/** Comfortable span between two different fingers. Not rounded. */
+export function comfortSpan(fa: number, fb: number, size: HandSize): number {
+  return (SPAN[`${Math.min(fa, fb)}-${Math.max(fa, fb)}`]!.comfort * SCALE[size]) / 100;
+}
 
 export const WEIGHTS = {
-  comfortExcess: 1,      // per semitone beyond the comfortable span (60% of natural)
-  naturalExcess: 6,      // per semitone beyond the natural span for the finger pair
-  chordOverReach: 40,    // per semitone a chord spans beyond the reach
-  chordExtremes: 2,      // per semitone beyond natural span + 2 between a chord's outer fingers
-  crossingOther: 12,     // crossing that does not involve the thumb
+  comfortExcess: 1,      // per semitone beyond the comfortable span of the finger pair
+  naturalExcess: 6,      // per semitone beyond the practical span of the finger pair (single notes)
+  chordComfortExcess: 60, // per semitone a chord pair is beyond its comfortable span
+  chordOverReach: 40,    // per semitone a chord pair is beyond its practical span (fallback only)
+  crossingOther: 12,     // crossing that does not involve the thumb, or finger 5 against the thumb
   thumbCross: 2,         // thumb-under / finger-over-thumb
   thumbCrossFar: 1.5,    // per semitone a thumb crossing covers beyond 5
   thumbCrossEdge: 2,     // thumb crossing from/to finger 5 or 2 (less natural than 3 or 4)
@@ -26,8 +47,6 @@ const isBlack = (m: number) => BLACK.has(((m % 12) + 12) % 12);
 
 interface Group { notes: Note[]; extra: Note[] }
 interface Cost { cost: number; flags: Array<[Note, FingeringFlag["reason"]]> }
-
-function natural(df: number, size: HandSize): number { return (REACH[size] * df) / 4; }
 
 function pairCost(a: Note, fa: number, b: Note, fb: number, hand: Hand, size: HandSize): Cost {
   const flags: Cost["flags"] = [];
@@ -48,18 +67,20 @@ function pairCost(a: Note, fa: number, b: Note, fb: number, hand: Hand, size: Ha
       const other = fa === 1 ? fb : fa;
       cost += WEIGHTS.thumbCross + (other === 5 || other === 2 ? WEIGHTS.thumbCrossEdge : 0)
         + WEIGHTS.thumbCrossFar * Math.max(0, ad - 5);
+      // Finger 5 against the thumb is not a normal crossing: charge and flag it like any other.
+      if (other === 5) { cost += WEIGHTS.crossingOther; flags.push([b, "crossing"]); }
     } else {
       cost += WEIGHTS.crossingOther;
       flags.push([b, "crossing"]);
     }
-    if (ad > REACH[size]) { cost += WEIGHTS.naturalExcess * (ad - REACH[size]); flags.push([b, "stretch"]); }
+    const mx = maxSpan(fa, fb, size);
+    if (ad > mx) { cost += WEIGHTS.naturalExcess * (ad - mx); flags.push([b, "stretch"]); }
     return { cost, flags };
   }
-  const nat = natural(Math.abs(df), size);
-  const comfort = 0.6 * nat;
-  cost += WEIGHTS.comfortExcess * Math.max(0, ad - comfort);
-  cost += WEIGHTS.naturalExcess * Math.max(0, ad - nat);
-  if (ad > nat + 1) flags.push([b, "stretch"]);
+  const mx = maxSpan(fa, fb, size);
+  cost += WEIGHTS.comfortExcess * Math.max(0, ad - comfortSpan(fa, fb, size));
+  cost += WEIGHTS.naturalExcess * Math.max(0, ad - mx);
+  if (ad > mx) flags.push([b, "stretch"]);
   if (ad < Math.abs(df)) cost += WEIGHTS.tooCompact * (Math.abs(df) - ad);
   // A step of a tone or less belongs to the next finger. Skipping fingers there drifts the hand.
   if (ad <= 2 && Math.abs(df) > 1) cost += WEIGHTS.fingerSkip * (Math.abs(df) - 1);
@@ -74,13 +95,15 @@ function chordCost(notes: Note[], fingers: number[], size: HandSize): Cost {
     const nt = notes[i]!;
     if (fingers[i] === 1 && isBlack(nt.midi)) { cost += WEIGHTS.thumbOnBlack; flags.push([nt, "thumb-on-black"]); }
   }
-  if (n >= 2) {
-    const lo = notes[0]!, hi = notes[n - 1]!;
-    const span = hi.midi - lo.midi;
-    const fdiff = Math.abs(fingers[n - 1]! - fingers[0]!);
-    const reach = REACH[size];
-    if (span > reach) { cost += WEIGHTS.chordOverReach * (span - reach); flags.push([hi, "stretch"]); }
-    cost += WEIGHTS.chordExtremes * Math.max(0, span - (natural(fdiff, size) + 2));
+  // Every pair of notes in the chord, not only the outer two.
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const a = notes[i]!, b = notes[j]!;
+    const fa = fingers[i]!, fb = fingers[j]!;
+    if (fa === fb) continue;
+    const span = b.midi - a.midi;
+    cost += WEIGHTS.chordComfortExcess * Math.max(0, span - comfortSpan(fa, fb, size));
+    const over = span - maxSpan(fa, fb, size);
+    if (over > 0) { cost += WEIGHTS.chordOverReach * over; flags.push([a, "stretch"], [b, "stretch"]); }
   }
   return { cost, flags };
 }
@@ -111,10 +134,15 @@ function buildGroups(notes: Note[], hand: Hand): Group[] {
 }
 
 /** Finger states for a group, in pitch order. RH: fingers rise with pitch. LH: they fall. */
-function statesFor(g: Group, hand: Hand, fixed: Record<string, number>): number[][] {
+function statesFor(g: Group, hand: Hand, fixed: Record<string, number>, size: HandSize): number[][] {
   const all = COMBOS[g.notes.length]!.map((c) => (hand === "R" ? c : c.slice().reverse()));
   const ok = all.filter((s) => g.notes.every((n, i) => fixed[n.id] === undefined || fixed[n.id] === s[i]));
-  return ok.length > 0 ? ok : all;
+  const pool = ok.length > 0 ? ok : all;
+  // Hard limit: no pair of fingers may span more than its practical maximum. If no state fits,
+  // keep them all. chordCost then charges the excess and flags a stretch.
+  const fits = pool.filter((s) => g.notes.every((a, i) => g.notes.every((b, j) =>
+    j <= i || s[i] === s[j] || b.midi - a.midi <= maxSpan(s[i]!, s[j]!, size))));
+  return fits.length > 0 ? fits : pool;
 }
 
 /**
@@ -160,21 +188,34 @@ function windowSegment(groups: Group[], from: number, hand: Hand, fixed: Record<
   return options.length > 0 ? { start: from, end, options } : null;
 }
 
-function buildSegments(groups: Group[], hand: Hand, fixed: Record<string, number>): Segment[] {
+function buildSegments(groups: Group[], hand: Hand, fixed: Record<string, number>, size: HandSize): Segment[] {
   const segs: Segment[] = [];
   for (let gi = 0; gi < groups.length;) {
     const w = windowSegment(groups, gi, hand, fixed);
     if (w) { segs.push(w); gi = w.end + 1; continue; }
-    segs.push({ start: gi, end: gi, options: statesFor(groups[gi]!, hand, fixed).map((st) => [st]) });
+    segs.push({ start: gi, end: gi, options: statesFor(groups[gi]!, hand, fixed, size).map((st) => [st]) });
     gi++;
   }
   return segs;
 }
 
+function nearest(ns: Note[], midi: number): number {
+  let best = 0;
+  ns.forEach((n, i) => { if (Math.abs(n.midi - midi) < Math.abs(ns[best]!.midi - midi)) best = i; });
+  return best;
+}
+
 function transition(pg: Group, ps: number[], g: Group, s: number[], hand: Hand, size: HandSize): Cost {
   const pairs: Array<[number, number]> = [[0, 0]];
   const pl = pg.notes.length - 1, nl = g.notes.length - 1;
-  if (pl > 0 || nl > 0) pairs.push([pl, nl]);
+  if (pl > 0 && nl === 0) {
+    // Chord to single note: the hand moves from the chord note nearest in pitch.
+    pairs.length = 0;
+    pairs.push([nearest(pg.notes, g.notes[0]!.midi), 0]);
+  } else if (nl > 0 && pl === 0) {
+    pairs.length = 0;
+    pairs.push([0, nearest(g.notes, pg.notes[0]!.midi)]);
+  } else if (pl > 0 || nl > 0) pairs.push([pl, nl]);
   let cost = 0;
   const flags: Cost["flags"] = [];
   for (const [i, j] of pairs) {
@@ -190,7 +231,7 @@ export function assignFingering(
 ): FingeringResult {
   const groups = buildGroups(notes, hand);
   if (groups.length === 0) return { fingers: {}, flags: [], cost: 0 };
-  const segs = buildSegments(groups, hand, fixed);
+  const segs = buildSegments(groups, hand, fixed, size);
   // Cost inside a segment option: each group's own chord cost plus transitions between its groups.
   const inner = segs.map((sg) => sg.options.map((opt) => {
     let c = 0;

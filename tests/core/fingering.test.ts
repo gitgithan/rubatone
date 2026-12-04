@@ -101,7 +101,7 @@ describe("fingering examples", () => {
   it("chord stretch flags depend on hand size", () => {
     const ok = [mk("a", "R", 60, 0), mk("b", "R", 64, 0), mk("c", "R", 67, 0), mk("d", "R", 72, 0)];
     expect(assignFingering(ok, "R", "small").flags.filter((f) => f.reason === "stretch")).toEqual([]);
-    const wide = [mk("a", "R", 60, 0), mk("b", "R", 64, 0), mk("c", "R", 67, 0), mk("d", "R", 76, 0)];
+    const wide = [mk("a", "R", 60, 0), mk("b", "R", 64, 0), mk("c", "R", 67, 0), mk("d", "R", 73, 0)];
     expect(assignFingering(wide, "R", "small").flags.some((f) => f.reason === "stretch")).toBe(true);
     expect(assignFingering(wide, "R", "large").flags.some((f) => f.reason === "stretch")).toBe(false);
   });
