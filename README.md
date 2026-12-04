@@ -137,46 +137,87 @@ Every defect, who found it and how it was fixed: [`docs/bugs.md`](docs/bugs.md).
 ## Architecture
 
 ```mermaid
-flowchart LR
-  subgraph Browser["Browser (static site on Cloudflare Pages)"]
-    PDF["PDF picker<br/>pdf.js: pages, drag to select lines"]
-    Guard["Staff detector<br/>refuses non-music before upload"]
-    Parse["MusicXML parser<br/>and bar repair"]
-    Layers["Layers 1-4"]
-    Finger["Fingering engine<br/>Viterbi search, hand size"]
-    Hand["Hand measurement<br/>credit card ruler"]
-    KeyChk["Keyboard check<br/>key combinations"]
-    Sheet["Sheet music<br/>OpenSheetMusicDisplay"]
-    Roll["Piano roll"]
-    Audio["Listen<br/>Web Audio piano samples"]
-    Game["Falling-note game<br/>9 keys = 10 fingers"]
-    Judge["Judge and report"]
-    Export["Export<br/>print or PDF, MusicXML"]
-    Store[("IndexedDB and localStorage<br/>saved scores, settings")]
+flowchart TB
+  subgraph UI["UI screens: src/ui"]
+    App["app, practice, upload<br/>PdfPicker, PianoRoll, SheetMusic"]
+    Play["game, report, handsize, keycheck"]
   end
 
-  subgraph Modal["Score-reading service (Modal, Python)"]
-    Web["Web endpoint, FastAPI<br/>always warm: checks, caps, jobs"]
-    Render["Render<br/>PyMuPDF: page to PNG"]
-    Reader["Readers, one per line, in parallel<br/>staff check, then homr OMR"]
+  subgraph Core["Core logic: src/core, pure, no I/O"]
+    Domain["score, bars, layers, fingering,<br/>handsize, notation"]
+    Rules["judge, report, keymap,<br/>keyneeds, rollover"]
+    Pre["staves, crop, transfer,<br/>omrReply, contracts"]
   end
 
-  Examples["Demo pieces<br/>MusicXML"] --> Parse
-  PDF --> Guard -->|"PNG lines"| Web
-  PDF -->|"whole PDF"| Web
-  Web --> Render --> Reader
-  Web -->|"line images"| Reader
-  Reader -->|"MusicXML per line"| Web -->|"poll job"| Parse
-  Parse --> Store
-  Parse --> Layers --> Finger
-  Hand --> Finger
-  Finger --> Sheet & Roll & Game & Export
-  Layers --> Audio
-  KeyChk --> Game
-  Game --> Judge
+  subgraph IO["Browser I/O and storage: src/io"]
+    OmrClient["omr.ts<br/>examples.ts"]
+    Audio["audio.ts<br/>Web Audio piano samples"]
+    Lib[("library.ts<br/>IndexedDB and localStorage")]
+  end
+
+  subgraph Modal["Score-reading service: services/omr, Modal"]
+    Web["app.py web endpoint<br/>FastAPI, always warm"]
+    Render["render<br/>PyMuPDF"]
+    Readers["read_page, in parallel<br/>pages.py staff check, then homr"]
+  end
+
+  UI -->|"calls"| Core
+  UI -->|"calls"| IO
+  IO -->|"typed values in"| Core
+  OmrClient -->|"PDF or PNG lines"| Web
+  Web --> Render --> Readers
+  Readers -->|"MusicXML per line"| Web
+  Web -->|"MusicXML, polled by job id"| OmrClient
+  Audio -->|"samples from public"| UI
+  Lib <-->|"saved scores, settings"| UI
 ```
 
-Everything in the browser is pure TypeScript domain logic (`src/core`, no I/O) behind thin UI and I/O layers, so every rule is covered by property tests. The service only reads images; it keeps nothing.
+| Layer | Folders | Rule that keeps it clean |
+|-------|---------|--------------------------|
+| UI screens | `src/ui` | React only. It shows state and passes events down. It holds no scoring or fingering rules. |
+| Core logic | `src/core` | Pure functions with no I/O, clock, network or globals. Every rule is covered by property tests. |
+| Browser I/O and storage | `src/io` | Thin adapters for audio, the score reader and saved scores. They call into core and hold no domain rules. |
+| Score-reading service | `services/omr` | Reads images and keeps nothing. Input is checked at the edge and errors use one structured envelope. |
+
+## User journeys
+
+A first-time visitor learns a demo piece. Labels are the real screen and button names.
+
+```mermaid
+flowchart LR
+  A["Home: Measure your hand"] --> B["Hand size: calibrate with<br/>a credit card, pick Small, Medium or Large"]
+  B --> C["Practise: Pick a piece"]
+  C --> D["Layer 1: Tune + held bass"]
+  D --> E["Listen button"]
+  E --> F["Play on the keyboard"]
+  F --> G["How it went: report"]
+  G --> H["Next layer, or<br/>Slow down 10% and review"]
+  H --> D
+```
+
+A learner brings a printed score.
+
+```mermaid
+flowchart LR
+  A["Practise: Upload a PDF"] --> B["Select whole lines, or<br/>Select whole page"]
+  B --> C{"Staff detector<br/>finds five lines?"}
+  C -->|"no"| X["Message: does not look<br/>like sheet music, nothing uploaded"]
+  C -->|"yes"| D["Read selections button:<br/>score reader reads each line"]
+  D --> E["Saved under Your scores<br/>in this browser"]
+  E --> F["Practice: layer, hands, bars,<br/>fingering"]
+  F --> G["Export: Print or save as PDF,<br/>Download MusicXML"]
+```
+
+A laptop keyboard that cannot register enough keys.
+
+```mermaid
+flowchart LR
+  A["Keyboard check"] --> B["Hold keys: Most at once"]
+  B --> C["What you can play<br/>on this keyboard"]
+  C --> D["Practise shows a Needs warning<br/>for a layer or passage"]
+  D --> E["Play on the keyboard"]
+  E --> F["How it went: note that misses<br/>may be the keyboard"]
+```
 
 ## Tech stack
 
