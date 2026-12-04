@@ -13,7 +13,7 @@ export function SheetMusic({ xml, tick, fromTick, compact = false }: { xml: stri
     if (!host.current) return;
     osmd.current = new OpenSheetMusicDisplay(host.current, {
       backend: "svg", autoResize: true, drawTitle: false, drawSubtitle: false, drawComposer: false, drawPartNames: false,
-      drawMeasureNumbers: true, followCursor: true, drawingParameters: compact ? "compacttight" : "default",
+      drawMeasureNumbers: true, followCursor: true, autoBeam: true, drawingParameters: compact ? "compacttight" : "default",
       cursorsOptions: [{ type: 0, color: "#2e7d4f", alpha: 0.45, follow: true }],
     });
   }, [compact]);

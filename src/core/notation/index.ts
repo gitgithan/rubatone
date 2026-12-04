@@ -101,7 +101,12 @@ export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASK
           const s0 = chord[0]!;
           if (s0.start > cursor) rest(s0.start - cursor, voice, staff, vi === 0);
           const parts = splitValues(s0.end - s0.start) ?? [{ ticks: s0.end - s0.start, type: "", dot: false, triplet: false }];
+          let pos = s0.start - bar.start;
           parts.forEach((v, pi) => {
+            // Triplets: mark the first and last note of each group of three so the "3" is drawn.
+            const group = 3 * v.ticks;
+            const tuplet = !v.triplet ? "" : `${Math.abs(pos % group) < 1 ? '<tuplet type="start" bracket="no"/>' : ""}${Math.abs((pos + v.ticks) % group) < 1 ? '<tuplet type="stop"/>' : ""}`;
+            pos += v.ticks;
             chord.forEach((seg, ci) => {
               const n = seg.note, [step, alter] = spell[n.midi % 12]!, on = shown.has(n.id), f = fingers[n.id];
               const tStop = pi > 0 || seg.tieStop, tStart = pi < parts.length - 1 || seg.tieStart;
@@ -110,7 +115,7 @@ export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASK
               const finger = on && f && pi === 0 && !seg.tieStop ? `<technical><fingering placement="${hand === "R" ? "above" : "below"}">${f}</fingering></technical>` : "";
               o.push(`<note${on ? "" : ` color="${maskedColor}"`}>${ci > 0 ? "<chord/>" : ""}<pitch><step>${step}</step>${alter ? `<alter>${alter}</alter>` : ""}<octave>${Math.floor(n.midi / 12) - 1}</octave></pitch>`
                 + `<duration>${Math.round(v.ticks)}</duration>${ties}<voice>${voice}</voice>${v.type ? valueXml(v) : ""}${on ? "" : `<notehead color="${maskedColor}">normal</notehead>`}<staff>${staff}</staff>`
-                + (tied || finger ? `<notations>${tied}${finger}</notations>` : "") + `</note>`);
+                + (tied || finger || (tuplet && ci === 0) ? `<notations>${tied}${ci === 0 ? tuplet : ""}${finger}</notations>` : "") + `</note>`);
             });
           });
           cursor = s0.end;

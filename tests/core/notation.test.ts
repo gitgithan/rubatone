@@ -59,6 +59,14 @@ describe("notation", () => {
     expect(splitValues(PPQ)!.length).toBe(1);
   });
 
+  it("marks each group of three triplet eighths with a tuplet start and stop", () => {
+    const s = parseMusicXML(readFileSync("public/examples/moonlight_sonata_mvt1.musicxml", "utf8"));
+    const xml = toNotationXML(s, { shown: new Set(), fingers: {} });
+    const starts = count(xml, /<tuplet type="start"/g), stops = count(xml, /<tuplet type="stop"/g);
+    expect(starts).toBeGreaterThan(20);
+    expect(stops).toBe(starts);
+  });
+
   it("names plain and dotted note values", () => {
     expect(noteType(PPQ)).toEqual({ type: "quarter", dot: false });
     expect(noteType(3 * PPQ)).toEqual({ type: "half", dot: true });
