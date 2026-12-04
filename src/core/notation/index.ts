@@ -42,7 +42,7 @@ export function splitValues(ticks: number): NoteValue[] | null {
 }
 
 interface Seg { note: Note; start: number; end: number; tieStop: boolean; tieStart: boolean }
-export interface NotationOptions { shown: Set<string>; fingers: Record<string, number>; maskedColor?: string; highlight?: Set<string>; added?: Set<string>; selected?: string | null }
+export interface NotationOptions { shown: Set<string>; fingers: Record<string, number>; maskedColor?: string; highlight?: Set<string>; added?: Set<string>; selected?: string | null; title?: string; subtitle?: string }
 
 /** Segments of each note inside one bar (a note held over a barline continues, tied, in the next bar). */
 function segmentsIn(notes: Note[], barStart: number, barEnd: number): Seg[] {
@@ -66,7 +66,7 @@ function voicesOf(segs: Seg[]): Seg[][][] {
   return voices.map((v) => v.chords);
 }
 
-export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASKED_COLOR, highlight, added, selected }: NotationOptions): string {
+export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASKED_COLOR, highlight, added, selected, title, subtitle }: NotationOptions): string {
   const spell = score.keyFifths >= 0 ? SHARP : FLAT;
   const o: string[] = [];
   const valueXml = (v: NoteValue) => `<type>${v.type}</type>${v.dot ? "<dot/>" : ""}${v.triplet ? "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>" : ""}`;
@@ -77,7 +77,9 @@ export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASK
     if (!parts) { o.push(`<forward><duration>${len}</duration><voice>${voice}</voice><staff>${staff}</staff></forward>`); return; }
     for (const v of parts) o.push(`<note${visible ? "" : ' print-object="no"'}><rest/><duration>${Math.round(v.ticks)}</duration><voice>${voice}</voice>${valueXml(v)}<staff>${staff}</staff></note>`);
   };
-  o.push(`<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name></part-name></score-part></part-list><part id="P1">`);
+  const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const head = title ? `<work><work-title>${esc(title)}</work-title></work>${subtitle ? `<movement-title>${esc(subtitle)}</movement-title>` : ""}` : "";
+  o.push(`<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0">${head}<part-list><score-part id="P1"><part-name></part-name></score-part></part-list><part id="P1">`);
   // Clef per staff: the one that puts the hand's notes least far outside the staff (fewest ledger lines).
   // Treble staff spans D4-G5 (62-79) with a step of margin, bass F2-C4 (41-60).
   const outside = (h: "L" | "R", lo: number, hi: number) => score.notes.filter((n) => n.hand === h).reduce((a, n) => a + Math.max(0, lo - n.midi, n.midi - hi), 0);
@@ -141,4 +143,15 @@ export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASK
   });
   o.push(`</part></score-partwise>`);
   return o.join("");
+}
+
+/**
+ * A printable score of what is being practised: only the given notes (one layer, bar range and hands), every one
+ * in ink with its finger, and a title. Bars keep their numbers from the original score.
+ */
+export function exportXML(score: Score, notes: Score["notes"], fingers: Record<string, number>, title: string, subtitle: string): string {
+  const barNums = new Set(notes.map((n) => n.bar));
+  const bars = score.bars.filter((b) => barNums.size === 0 || (b.number >= Math.min(...barNums) && b.number <= Math.max(...barNums)));
+  const kept = { ...score, notes, bars };
+  return toNotationXML(kept, { shown: new Set(notes.map((n) => n.id)), fingers, title, subtitle });
 }

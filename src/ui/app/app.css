@@ -206,3 +206,13 @@ button.jump.on { background: rgba(29, 78, 216, .15); }
 .pieceitem.saved .del { position: absolute; right: .4rem; top: .4rem; padding: 0 .45rem; line-height: 1.4; font-size: .9rem; }
 .side .piecelist h3 { margin: .6rem 0 .1rem; }
 .roll.seekable, .sheet.seekable svg { cursor: pointer; }
+.exportbox { display: flex; flex-direction: column; gap: .4rem; }
+.exportbox p { margin: 0; font-size: .85rem; }
+/* Printing: only the exported score. Off screen (not hidden) while it is drawn, so it has a real width. */
+.print-only { position: fixed; left: -10000px; top: 0; width: 720px; background: #fff; }
+.sheet.print { max-height: none; overflow: visible; border: 0; padding: 0; }
+@media print {
+  body > *:not(.print-only) { display: none !important; }
+  .print-only { position: static; width: 100%; }
+  @page { margin: 14mm; }
+}

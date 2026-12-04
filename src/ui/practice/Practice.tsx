@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { barReport, repairBars } from "../../core/bars";
 import { layerDiff, makeLayer, type HandChoice } from "../../core/layers";
@@ -8,6 +9,7 @@ import { audio, loadPiano, playNote } from "../../io/audio";
 import { EXAMPLES } from "../../io/examples";
 import { pollJob, submitImages, submitPdf } from "../../io/omr";
 import { PdfPicker } from "../upload/PdfPicker";
+import { exportXML, toNotationXML } from "../../core/notation";
 import { deleteSaved, getSaved, listSaved, putSaved } from "../../io/library";
 import { readingKey, type SavedScore } from "../../core/library";
 import { KeyboardFitView } from "./KeyboardFit";
@@ -19,7 +21,6 @@ import { ReportView } from "../report/Report";
 import type { RunReport } from "../../core/report";
 import { PianoRoll, noteName, reasonText } from "./PianoRoll";
 import { SheetMusic } from "../sheet/SheetMusic";
-import { toNotationXML } from "../../core/notation";
 
 const LAYERS: { level: LayerLevel; label: string }[] = [
   { level: 1, label: "1 · Tune + held bass (about Grade 1)" }, { level: 2, label: "2 · Tune + bass line (about Grade 2)" }, { level: 3, label: "3 · Up to 3 notes per hand (Grade 3 and up)" }, { level: 4, label: "4 · Full score" },
@@ -95,6 +96,26 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
     return toNotationXML(inRange, { shown: new Set(chosen.notes.map((n) => n.id)), fingers, highlight: new Set(sizeDiff.map((d) => d.n.id)), added, selected });
   }, [score, chosen, fingers, from, to, sizeDiff, added, selected]);
   const bars = score ? barReport(score) : null;
+  // Export (print or MusicXML) of exactly what is being practised: this layer, bars and hands, with the fingering.
+  const exportDoc = () => {
+    if (!score || !chosen) return null;
+    const lvl = LAYERS.find((l) => l.level === level)!.label.replace(/^\d · /, "");
+    const who = hands === "both" ? "both hands" : hands === "R" ? "right hand" : "left hand";
+    const subtitle = `Layer ${level}: ${lvl} · bars ${from}-${to}, ${who} · fingering for a ${size} hand · Rubatone`;
+    return { xml: exportXML(score, chosen.notes, fingers, score.title || "Untitled", subtitle), file: `${(score.title || "score").replace(/[^\w-]+/g, "_")}_layer${level}_bars${from}-${to}` };
+  };
+  const [printXml, setPrintXml] = useState<string | null>(null);
+  useEffect(() => {
+    const done = () => setPrintXml(null);
+    window.addEventListener("afterprint", done);
+    return () => window.removeEventListener("afterprint", done);
+  }, []);
+  const download = () => {
+    const d = exportDoc(); if (!d) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([d.xml], { type: "application/vnd.recordare.musicxml+xml" }));
+    a.download = `${d.file}.musicxml`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
   const sel = selected ? ranged?.notes.find((n) => n.id === selected) : undefined;
 
   const stop = () => { stopRef.current?.(); stopRef.current = null; setPlayTick(null); };
@@ -266,9 +287,16 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
                 <option value="added">What this layer adds</option><option value="size">Fingers that change, small vs large hand</option><option value="none">Nothing</option>
               </select></label>
             </div>
+            <h3>Export</h3>
+            <div className="exportbox">
+              <p className="muted">This version only: layer {level}, bars {from}-{to}, {hands === "both" ? "both hands" : hands === "R" ? "right hand" : "left hand"}, with your fingering.</p>
+              <button onClick={() => setPrintXml(exportDoc()?.xml ?? null)} disabled={printXml !== null}>{printXml !== null ? "Preparing…" : "Print or save as PDF"}</button>
+              <button onClick={download}>Download MusicXML</button>
+            </div>
           </>
         )}
       </aside>
+      {printXml && createPortal(<div className="print-only"><SheetMusic xml={printXml} tick={null} fromTick={0} print onDrawn={() => setTimeout(() => window.print(), 300)} /></div>, document.body)}
       <div className="main">
       {loadMsg && <p className="status">{loadMsg}</p>}
       {pdf && <PdfPicker file={pdf} onCancel={() => setPdf(null)}

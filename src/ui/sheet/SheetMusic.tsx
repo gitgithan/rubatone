@@ -4,7 +4,7 @@ import { PPQ } from "../../core/types";
 
 /** Renders notation MusicXML (R10.1) and moves a cursor to `tick` (R10.3). `fromTick` is the tick of the first bar shown. */
 /** `markBar` (1-based, counted from the first bar shown) is shaded and scrolled into view. */
-export function SheetMusic({ xml, tick, fromTick, compact = false, markBar = null, onSeekBar }: { xml: string; tick: number | null; fromTick: number; compact?: boolean; markBar?: number | null; onSeekBar?: (bar: number, fraction: number) => void }) {
+export function SheetMusic({ xml, tick, fromTick, compact = false, markBar = null, onSeekBar, print = false, onDrawn }: { xml: string; tick: number | null; fromTick: number; compact?: boolean; markBar?: number | null; onSeekBar?: (bar: number, fraction: number) => void; print?: boolean; onDrawn?: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const osmd = useRef<OpenSheetMusicDisplay | null>(null);
   const [ready, setReady] = useState(false);
@@ -15,11 +15,11 @@ export function SheetMusic({ xml, tick, fromTick, compact = false, markBar = nul
   useEffect(() => {
     if (!host.current) return;
     osmd.current = new OpenSheetMusicDisplay(host.current, {
-      backend: "svg", autoResize: true, drawTitle: false, drawSubtitle: false, drawComposer: false, drawPartNames: false,
+      backend: "svg", autoResize: !print, drawTitle: print, drawSubtitle: print, drawComposer: false, drawPartNames: false,
       drawMeasureNumbers: true, followCursor: true, autoBeam: true, colorStemsLikeNoteheads: true, drawingParameters: compact ? "compacttight" : "default",
       cursorsOptions: [{ type: 0, color: "#2e7d4f", alpha: 0.45, follow: true }],
     });
-  }, [compact]);
+  }, [compact, print]);
 
   useEffect(() => {
     const o = osmd.current;
@@ -28,10 +28,10 @@ export function SheetMusic({ xml, tick, fromTick, compact = false, markBar = nul
     setReady(false);
     o.load(xml).then(() => {
       if (!live) return;
-      o.zoom = compact ? 0.75 : 0.9;
+      o.zoom = print ? 0.8 : compact ? 0.75 : 0.9;
       o.render();
       o.cursor.reset(); o.cursor.hide();
-      setReady(true); setErr(null); setDrawn((d) => d + 1);
+      setReady(true); setErr(null); setDrawn((d) => d + 1); onDrawn?.();
     }).catch((e: unknown) => live && setErr(`Could not draw the sheet music: ${String(e)}`));
     return () => { live = false; };
   }, [xml]);
@@ -88,7 +88,7 @@ export function SheetMusic({ xml, tick, fromTick, compact = false, markBar = nul
   };
 
   return (
-    <div className={`sheet ${compact ? "compact" : ""} ${onSeekBar ? "seekable" : ""}`}>
+    <div className={`sheet ${compact ? "compact" : ""} ${print ? "print" : ""} ${onSeekBar ? "seekable" : ""}`}>
       {err && <p className="warn">{err}</p>}
       <div ref={host} onClick={onClick} />
     </div>
