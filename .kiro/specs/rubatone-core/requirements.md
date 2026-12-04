@@ -83,6 +83,18 @@ Rubatone helps piano learners get a piece into their hands faster. It reads a PD
 1. Playback and key presses shall use a sampled acoustic piano, not a synthesizer.
 2. The practice screen shall open with both hands selected.
 
+### R12 PDF preview and line selection (user feedback, wave 3)
+Detail, design and tasks: `.kiro/specs/pdf-preview/`. This refines R1.1 and R1.4 for speed.
+1. When the user chooses a PDF, the system shall show a thumbnail of each of the first 8 pages in the browser before anything is sent.
+2. When the user drags across whole lines of music (staff systems, from clef to end of line) on a page, the system shall add a box; boxes are at least one staff high, at most 12, ordered by page then position.
+3. When the user starts reading, the system shall render each box at 300 dpi in the browser and send only those images; the service shall read each image in its own container at the same time and return the results in box order, which the system joins into one Score.
+4. The service shall validate every image (PNG signature, count, size in bytes, pixel count, minimum height) before starting any container, and shall answer with the standard error envelope and a stable code; the daily rate limits are shared with the whole-PDF upload.
+5. While reading, the system shall show progress for each image and overall.
+6. The system shall always offer to read the whole page or the whole PDF instead.
+7. The picker shall be usable with the keyboard alone (select a page, a default box per page, resize and remove boxes) and shall announce changes.
+8. Before sending, the system shall say which part of the file leaves the device and that it is not kept after the job (see R8.1).
+9. The claimed speed-up shall be stated only after it has been measured (see pdf-preview tasks PV9).
+
 ### R8 Privacy and licensing
 1. The system shall not send an uploaded score or recording to a third party without the user's knowledge.
 2. The repository shall contain only public-domain or openly licensed example scores, with attribution.

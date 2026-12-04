@@ -1,6 +1,6 @@
 # Bug log
 
-Every defect found while building Rubatone: who or what found it, how, and where it stands. "Kiro" rows come from Kiro custom agents run with `kiro-cli`; their full reports are in [`docs/reviews/`](reviews/). Bugfix specs live in [`.kiro/specs/`](../.kiro/specs/).
+Every defect found while building Rubatone: who or what found it, how, and where it stands. "Kiro" rows come from Kiro agents run with `kiro-cli`; their full reports are in [`reviews/`](reviews/). Bugfix specs live in [`.kiro/specs/`](../.kiro/specs/).
 
 ## Summary
 | Found by | Bugs | Fixed | Mitigated | Open |
@@ -22,15 +22,16 @@ Every defect found while building Rubatone: who or what found it, how, and where
 | F2 | No page-size cap before rendering at 300 dpi | same | Fixed: dpi lowered to fit 40 MP, `PAGE_TOO_LARGE` below 100 dpi | `page_dpi`, property `test_page_dpi_keeps_pixels_under_cap_or_rejects` |
 | F15 | Job id not validated; progress never deleted | same | Fixed | `GET /jobs/{id}` |
 | F13 | No property test for upload validators, no HTTP-level test | same | Partly fixed: hypothesis property on arbitrary bytes; HTTP tested live, not in CI | `test_arbitrary_bytes_only_raise_upload_errors` |
-| F8 | Chords over five notes per hand lose notes (no finger) | same; later confirmed by our transfer property on Chopin and by `pbt-verifier` P4 | Mitigated (missing fingers filled per layer); engine fix in progress by Kiro | `src/core/transfer`, P4 |
+| F8 | Chords over five notes per hand lose notes (no finger) | same; later confirmed by our transfer property on Chopin and by `pbt-verifier` P4 | Fixed by Kiro (T21): extra chord notes get the nearest outer finger and a stretch flag | `src/core/transfer`, P4 |
 | F9 | An impossible finger override is silently ignored | same; confirmed by transfer property | Mitigated (the learner's choice wins); engine fix open | `tests/core/transfer.test.ts` |
-| F6, F7 | Bar repair can mark a short bar "repaired"; under-full bars never repaired | same | Open | review report |
-| F10 | Pickup bar may be placed at the start of a full bar | same | Open (to verify) | review report |
-| F11, F12, F14, F16, F17, F18 | XML size cap; layer-1 property; unpinned service deps; timing test; triplet repairs; workspace name in a tracked file | same | Open | review report |
-| P1 | A step up from finger 2 skips to 4 (user saw G4 after F4 get finger 5) | `pbt-verifier` property, counterexample traced by hand, then confirmed by running the test | Fix in progress by Kiro | `.kiro/specs/fingering-step-skip/bugfix.md` |
-| P2 | Hand drifts out of five-finger position (C-E-D fingered 1-3-1) | `pbt-verifier` property | Fix in progress by Kiro | `.kiro/specs/fingering-position-drift/bugfix.md` |
-| P3 | Octave leap on the same finger not flagged (user saw C4 then C5 both thumb) | `pbt-verifier` property | Fix in progress by Kiro | `.kiro/specs/fingering-octave-shift/bugfix.md` |
-| P4 | Example pieces have notes without a finger | `pbt-verifier` property | Mitigated, fix in progress (same root cause as F8) | `tests/core/fingering-pbt.test.ts` |
+| F6, F7 | Bar repair can mark a short bar "repaired"; under-full bars never repaired | same | Fixed by Kiro (bugfix spec `bar-repair`) | review report |
+| F10 | Pickup bar may be placed at the start of a full bar | same | Fixed by Kiro (bugfix spec `bar-repair`) | review report |
+| F11, F12, F14, F16, F18 | XML size cap; layer-1 property; unpinned service deps; timing test; workspace name in a tracked file | same | Open | review report |
+| F17 | Triplet values missing from bar repair | same | Fixed by Kiro (bugfix spec `bar-repair`) | `.kiro/specs/bar-repair/bugfix.md` |
+| P1 | A step up from finger 2 skips to 4 (user saw G4 after F4 get finger 5) | `pbt-verifier` property, counterexample traced by hand, then confirmed by running the test | Fixed by Kiro (T21) | `.kiro/specs/fingering-step-skip/bugfix.md` |
+| P2 | Hand drifts out of five-finger position (C-E-D fingered 1-3-1) | `pbt-verifier` property | Fixed by Kiro (T21): five-finger window searched as one unit | `.kiro/specs/fingering-position-drift/bugfix.md` |
+| P3 | Octave leap on the same finger not flagged (user saw C4 then C5 both thumb) | `pbt-verifier` property | Fixed by Kiro (T21) | `.kiro/specs/fingering-octave-shift/bugfix.md` |
+| P4 | Example pieces have notes without a finger | `pbt-verifier` property | Fixed by Kiro (T21) | `tests/core/fingering-pbt.test.ts` |
 | K1 | `pbt-verifier` profile: a catch-all write deny blocked its own allowed folders | The agent reported the block and refused to work around it | Fixed | lesson L-14 |
 
 ## Found by property tests
@@ -56,9 +57,4 @@ Every defect found while building Rubatone: who or what found it, how, and where
 | Fingering changed between layers, so learning did not transfer | Fingering was computed per layer | Fixed: computed once on the full score (R9.4) |
 | "Moonlight bar 4, left-hand octave fingered 3-5: impossible" | Span model is linear in finger distance (`natural = REACH × fingers apart / 4`), so 2-5 or 3-5 is allowed to reach most of an octave; outer-finger span is only a soft cost | Fixed by Kiro: span table per finger pair, practical span a hard limit; properties P5-P7 failed first (bugfix spec `fingering-finger-span`) |
 
-## Kiro fixes merged
-- **Fingering engine (P1-P4)**: Kiro's own failing properties, then Kiro's fix: a finger-skip cost, five-finger windows searched as one unit, a same-finger octave counted as a shift, and extra chord notes fingered and flagged. 86 tests passed after the fix, with no test changed.
-- **Bar repair (F6, F7, F10, F17 from Kiro's wave 1 review)**: Kiro wrote a bugfix spec and 13 new property tests (83 to 96 tests), then the fix: exact unique fits only, under-full bars repaired, pickup bars, triplet values.
-- **Wave 2 review**: Kiro's report is in [`docs/reviews/wave2-contract-auditor.md`](reviews/wave2-contract-auditor.md). Its top risk is licence and credit for the samples and Moonlight (CC BY / CC BY-SA).
-- **Wave 2 review fixes (findings 1-8, 10)**: Kiro fixed its own findings: licence table and credits page, one Space press per thumb note (a failing property first, bugfix spec `space-press-two-notes`), settings that survive blocked storage, an upload notice, OMR reply validation, and keys released when the window loses focus. Tests went from 109 to 122.
-- **Finger spans (user-found)**: Kiro wrote bugfix spec `fingering-finger-span` and properties P5-P7, which failed on the old engine (e.g. octave 35+47 on 2-5), then replaced the linear span model with a per-finger-pair table.
+What Kiro did to fix each of these, with commits and test counts, is in the Kiro ledger: [`kiro.md`](kiro.md).

@@ -1,50 +1,74 @@
 # Rubatone
 
-> One-line pitch goes here.
+> Learn a piano piece on the computer keyboard you already have, with fingering that fits your hand and notes added layer by layer.
 
 ## What it does
-TBD after discovery interview.
+
+1. **Read a score.** Pick one of four demo pieces, one per era, or upload a printed PDF. The app shows the pages; you drag over the lines you want, and each line is read by optical music recognition ([homr](https://github.com/liebharc/homr)) in parallel on [Modal](https://modal.com).
+2. **Learn in layers.** The same piece at four levels: tune plus held bass (about Grade 1), tune plus bass line (Grade 2), up to three notes per hand (Grade 3+), and the full score. Notes outside the layer stay on the sheet in grey, and the notes each layer adds are highlighted and listed by bar.
+3. **Fingering for your hand.** Measure your hand against a credit card and real-size piano keys on screen. Fingering is computed once on the full score for a small, medium or large hand, so a note keeps its finger in every layer. Hard passages are flagged before you play. Click a flag to mark its bar on both the sheet and the piano roll. You can override any finger, and you can compare small and large hands.
+4. **Play it.** Falling notes on nine keys: `A S D F` for left-hand fingers 5-2, `J K L ;` for right-hand fingers 2-5, and Space for both thumbs. Held notes must be held. The sheet music scrolls above the lanes, and the other hand can play along automatically.
+5. **See how it went.** Timing per bar (early, late, hurried, dragged), accuracy, and at most three suggestions for what to practise next.
+
+A keyboard check screen finds which key combinations your keyboard can register at once, because many laptop keyboards cannot register every combination of keys held together.
+
+| Demo piece | Era | Level | Excerpt |
+|---|---|---|---|
+| Minuet in G (BWV Anh. 114) | Baroque | Easy | bars 1-8 |
+| Moonlight Sonata, 1st movement | Classical | Middle | bars 1-6 |
+| Chopin Nocturne Op. 9 No. 2 | Romantic | Middle-harder | bars 1-4 |
+| Clair de Lune | 20th century (1905) | Harder | bars 1-5 |
 
 ## Quick start
 
 ```bash
-cp .env.example .env   # fill in values locally; .env is git-ignored
-# install and run commands go here
+npm install
+npm run dev          # http://localhost:5173
+npm test             # vitest + fast-check property tests
+npm run typecheck
 ```
 
-Required environment variables are listed in [`.env.example`](.env.example).
+The app uses the deployed score-reading service by default. To use your own, deploy it and point the app at it:
+
+```bash
+pip install modal && modal token new
+modal deploy services/omr/app.py
+echo "VITE_OMR_URL=https://<your-workspace>--rubatone-omr-web.modal.run" > .env.local
+cd services/omr && python -m pytest   # service tests (pytest + hypothesis)
+```
 
 ## Project layout
 
 ```
-.kiro/
-  steering/   project rules (architecture, testing, contracts, audit, lessons ledger)
-  hooks/      post-save fast check, end-of-turn lessons audit
-  agents/     pbt-verifier, contract-auditor
-  skills/     wave-handoff
-  settings/   mcp.json (secrets via ${ENV_VAR})
-  specs/      feature and bugfix specs
-src/          application code (pure domain logic separate from I/O/UI)
-tests/        behavioral and property-based tests
+src/core/      pure domain logic, no I/O: score parser, bar repair, layers, fingering, judge, report, notation, crop
+src/io/        browser I/O: audio sampler, OMR client, example pieces
+src/ui/        React screens: practice, game, report, hand size, keyboard check, PDF picker, credits
+services/omr/  Modal service: PDF or line images in, MusicXML out (FastAPI + homr)
+tests/         unit and property tests; tests/fixtures holds machine-read scores
+public/        demo pieces and piano samples, with attribution files
+.kiro/         steering, specs, bugfix specs, hooks, custom agents, skill, MCP settings
+docs/          Kiro ledger, bug log, Kiro's review reports
 ```
 
-## How We Used Kiro (Rationale & Evidence)
+## How we used Kiro
 
-| Kiro feature | What we configured | Why | Concrete bug prevented | Evidence |
-|--------------|--------------------|-----|------------------------|----------|
-| Steering | `architecture`, `testing`, `contracts`, `submission-audit`, `lessons-learned` | TBD | TBD | TBD |
-| Hooks | `post-save-fast-check`, `stop-wave-audit` | TBD | TBD | TBD |
-| Custom Agents | `pbt-verifier`, `contract-auditor` | TBD | TBD | TBD |
-| Skills | `wave-handoff` | TBD | TBD | TBD |
-| MCP | `.kiro/settings/mcp.json` | TBD | TBD | TBD |
-| Specs | `.kiro/specs/` | TBD | TBD | TBD |
-| PBTs | `hypothesis` / `fast-check` | TBD | TBD | TBD |
-| Recursive Lesson Learning | `lessons-learned.md` ledger | TBD | TBD | TBD |
+Kiro worked as reviewer, debugger, test writer and fixer. It found defects, proved each one with a failing property test, wrote the bugfix spec, then fixed the code. The full ledger, with commits and test counts for every contribution, is in [`docs/kiro.md`](docs/kiro.md).
 
-## Team
-TBD
+| Kiro feature | What we set up | What it caught or did |
+|---|---|---|
+| Specs | [`.kiro/specs/rubatone-core/`](.kiro/specs/rubatone-core/) requirements R1-R12, design, tasks; [`pdf-preview`](.kiro/specs/pdf-preview/) | User feedback became requirements R9-R12 during the build; Kiro wrote the PDF preview spec |
+| Bugfix specs | 9 in [`.kiro/specs/`](.kiro/specs/), 6 written by Kiro | Each records root cause plus current, expected and unchanged behaviour before the fix |
+| Custom agents | [`contract-auditor`](.kiro/agents/contract-auditor.json), [`pbt-verifier`](.kiro/agents/pbt-verifier.json) | 32 review findings across two waves, including an uncapped upload and a licence-credit gap; 4 failing fingering properties (P1-P4) |
+| Property tests | fast-check and hypothesis | Impossible finger spans (an octave on fingers 3-5), one Space press scoring two notes, ties across barlines |
+| Steering and lessons ledger | [`.kiro/steering/`](.kiro/steering/), [`lessons-learned.md`](.kiro/steering/lessons-learned.md) | Rules every run must follow; Kiro added L-14 to L-19, and later runs record which lesson prevented an error |
+| Hooks | `post-save-fast-check`, `stop-wave-audit` | Fast tests on save; the lessons ledger is updated at the end of each run |
+| MCP | [Playwright](.kiro/settings/mcp.json) | Kiro drives the running app and screenshots each screen for visual QA |
+| Skill | `wave-handoff` | Hand-off checklist between build waves |
+
+Every defect, who found it and how it was fixed: [`docs/bugs.md`](docs/bugs.md).
 
 ## License
+
 The project code is MIT licensed (see [`LICENSE`](LICENSE)). Some bundled assets have their own licences, which the MIT licence does not cover:
 
 | Asset | Author / source | Licence | Details |
