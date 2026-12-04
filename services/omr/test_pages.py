@@ -193,3 +193,56 @@ def test_property_keep_readings(xmls, selections):
     out = keep_readings(xmls, selections)
     assert all("<note" in x for x in out)
     assert len(out) == (len(xmls) if selections else sum(music))
+
+
+# --- choosing between engines ---
+from pages import choose_reading, reading_quality  # noqa: E402
+
+
+def _xml(bars: list[list[int]], divisions: int = 1, beats: int = 4) -> str:
+    """One part; each bar is a list of note durations (in divisions) in one voice."""
+    ms = []
+    for i, durs in enumerate(bars):
+        attrs = f"<attributes><divisions>{divisions}</divisions><time><beats>{beats}</beats><beat-type>4</beat-type></time></attributes>" if i == 0 else ""
+        ns = "".join(f"<note><pitch><step>C</step><octave>4</octave></pitch><duration>{d}</duration><voice>1</voice></note>" for d in durs)
+        ms.append(f'<measure number="{i + 1}">{attrs}{ns}</measure>')
+    return f"<score-partwise><part id='P1'>{''.join(ms)}</part></score-partwise>"
+
+
+@settings(max_examples=150, derandomize=True)
+@given(st.lists(st.lists(st.integers(1, 4), min_size=1, max_size=6), min_size=1, max_size=8))
+def test_property_quality_counts_bars_that_do_not_add_up(bars):
+    b, bad, notes = reading_quality(_xml(bars))
+    assert b == len(bars)
+    assert bad == sum(1 for x in bars if sum(x) != 4)  # one voice per staff here, so it must fill the bar
+    assert notes == sum(len(x) for x in bars)
+
+
+@settings(max_examples=150, derandomize=True)
+@given(st.lists(st.lists(st.integers(1, 4), min_size=1, max_size=6), min_size=1, max_size=8), st.integers(0, 7))
+def test_property_choose_prefers_the_reading_with_fewer_bad_bars(bars, k):
+    good = _xml([[4] for _ in bars])
+    worse = list(bars)
+    worse[k % len(worse)] = [1, 1, 1, 1, 1]  # one overfull bar
+    assert choose_reading([_xml(worse), good]) == good
+    assert choose_reading([good, _xml(worse)]) == good
+
+
+def test_choose_never_picks_an_empty_reading():
+    good = _xml([[1, 1, 1, 1]])
+    assert choose_reading(["", good]) == good
+    assert choose_reading(["<not xml", good]) == good
+    assert choose_reading(["", ""]) == ""
+
+
+def test_quality_on_real_readings():
+    import pathlib
+    f = pathlib.Path(__file__).parents[2] / "tests/fixtures/moonlight-line1-homr.musicxml"
+    bars, bad, notes = reading_quality(f.read_text())
+    assert bars >= 1 and notes > 0 and 0 <= bad <= bars
+
+
+def test_a_short_second_voice_is_valid():
+    note = lambda d, v: f"<note><pitch><step>C</step><octave>4</octave></pitch><duration>{d}</duration><voice>{v}</voice></note>"
+    bar = f"<measure number='1'><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>{note(4, 1)}<backup><duration>4</duration></backup>{note(1, 2)}</measure>"
+    assert reading_quality(f"<score-partwise><part id='P1'>{bar}</part></score-partwise>") == (1, 0, 2)

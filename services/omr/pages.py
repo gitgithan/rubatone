@@ -271,3 +271,71 @@ def keep_readings(xmls: list[str], selections: bool) -> list[str]:
     if not kept:
         raise NotSheetMusic("This PDF does not look like printed sheet music: no page has five-line staves with notes. Try a different file, or an example piece.")
     return kept
+
+
+# --- Choosing between two readings of the same image (homr and Audiveris). ---
+
+def reading_quality(xml: str) -> tuple[int, int, int]:
+    """(bars, bars that do not add up, notes) of a MusicXML reading.
+
+    A bar does not add up when any voice ends after the bar length (overfull: notes squeezed or lost), or when
+    a staff with notes has no voice that reaches the end of the bar (underfull: notes missing). A second voice
+    that ends early is valid MusicXML (its rests may be left out), so it does not count on its own.
+    Unreadable XML scores as (0, 0, 0).
+    """
+    import xml.etree.ElementTree as ET
+
+    if not xml or "<note" not in xml:
+        return (0, 0, 0)
+    try:
+        root = ET.fromstring(xml.encode("utf-8") if isinstance(xml, str) else xml)
+    except ET.ParseError:
+        return (0, 0, 0)
+    divisions, beats, beat_type = 1, 4, 4
+    bars = bad = notes = 0
+    for part in root.iter("part"):
+        for m in part.iter("measure"):
+            for a in m.iter("attributes"):
+                d = a.findtext("divisions")
+                if d and d.strip().isdigit() and int(d) > 0:
+                    divisions = int(d)
+                t = a.find("time")
+                if t is not None and (t.findtext("beats") or "").strip().isdigit() and (t.findtext("beat-type") or "").strip().isdigit():
+                    beats, beat_type = int(t.findtext("beats")), int(t.findtext("beat-type"))
+            expected = beats * 4 * divisions / beat_type
+            cursor, ends, last = 0.0, {}, 0.0
+            for el in m:
+                if el.tag == "note":
+                    dur = float(el.findtext("duration") or 0)
+                    if el.find("grace") is not None:
+                        continue
+                    notes += el.find("rest") is None
+                    start = last if el.find("chord") is not None else cursor
+                    if el.find("chord") is None:
+                        last, cursor = cursor, cursor + dur
+                    v = (el.findtext("staff") or "1") + "/" + (el.findtext("voice") or "1")
+                    ends[v] = max(ends.get(v, 0.0), start + dur)
+                elif el.tag == "backup":
+                    cursor -= float(el.findtext("duration") or 0)
+                elif el.tag == "forward":
+                    cursor += float(el.findtext("duration") or 0)
+            bars += 1
+            staff_end: dict[str, float] = {}
+            for v, e in ends.items():
+                st_ = v.split("/")[0]
+                staff_end[st_] = max(staff_end.get(st_, 0.0), e)
+            if any(e > expected + 1e-6 for e in ends.values()) or any(e < expected - 1e-6 for e in staff_end.values()):
+                bad += 1
+    return (bars, bad, notes)
+
+
+def choose_reading(readings: list[str]) -> str:
+    """The best of several readings of one image: the most bars that add up, then the most notes.
+
+    Empty readings (no staves, or the engine failed) lose to any reading with notes.
+    """
+    def key(x: str) -> tuple[int, int, int]:
+        bars, bad, notes = reading_quality(x)
+        return (1 if notes else 0, bars - bad - bad, notes)  # a bad bar costs more than a good bar gains
+
+    return max(readings, key=key) if readings else ""
