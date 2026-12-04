@@ -1,10 +1,10 @@
-# Rubatone
+# 🎹 Rubatone
 
-> Learn a piano piece on the computer keyboard you already have, with fingering that fits your hand and notes added layer by layer.
+> 🎶 Learn a piano piece on the computer keyboard you already have, with fingering that fits your hand and notes added layer by layer.
 
-**Try it:** https://rubatone.pages.dev
+🚀 **Try it:** https://rubatone.pages.dev
 
-### Built with Kiro
+### 👻 Built with Kiro
 
 Kiro was not only an autocomplete here. It worked as the project's **reviewer, debugger, test writer and fixer**, in a loop that turns a suspicion into a failing property test, a bugfix spec, a fix, and a lesson every later run must obey.
 
@@ -15,7 +15,7 @@ Kiro was not only an autocomplete here. It worked as the project's **reviewer, d
 
 The full story is in [How Kiro built Rubatone](#how-kiro-built-rubatone); every contribution, with commits and test counts, is in [`docs/kiro.md`](docs/kiro.md).
 
-## Category: Frankenstein
+## 🧟 Category: Frankenstein
 
 > *Frankenstein: stitch together seemingly incompatible technologies into one app.*
 
@@ -34,7 +34,7 @@ Rubatone is built from parts that were never meant to meet:
 
 The stitch that holds it together: each **finger** is one **computer key** (`A S D F` for left-hand fingers 5-2, `J K L ;` for right-hand fingers 2-5, Space for both thumbs). So the fingering engine decides which key you press, the game teaches the fingering a pianist would use, and a piece read from a photocopy ends up under your hands on a laptop.
 
-## The problem
+## 😖 The problem
 
 Learning a piece you love is blocked at every step:
 
@@ -44,7 +44,7 @@ Learning a piece you love is blocked at every step:
 - **Getting your own piece into an app is tedious.** Apps play their own catalogue; entering notes by hand takes hours.
 - **Practice gives no feedback.** Alone, you cannot tell whether you rush, drag, or always fail the same bar.
 
-## What goes in and what comes out
+## 📥📤 What goes in and what comes out
 
 | You give it | You get back |
 |---|---|
@@ -57,7 +57,7 @@ Learning a piece you love is blocked at every step:
 
 Everything except reading a PDF runs in your browser. Uploaded images are read and then deleted; finished readings and your finger changes are saved only in your browser.
 
-## Features, and why you would use them
+## ✨ Features, and why you would use them
 
 | Pain point | Feature | How it solves it |
 |---|---|---|
@@ -82,11 +82,11 @@ Everything except reading a PDF runs in your browser. Uploaded images are read a
 | Clair de Lune | 20th century (1905) | Harder | bars 1-5 |
 | Octave Climb | Hand-size demo | Easy | 8 bars of octaves: a small hand plays 1-5 throughout, a large hand switches to 1-4 on the F♯, G♯ and A♯ octaves |
 
-## How Kiro built Rubatone
+## 🤖 How Kiro built Rubatone
 
 Rubatone has hard, checkable rules: a fingering must never ask for a stretch your hand cannot make, a held note must be held, a bar's notes must fill the bar, a non-music upload must be refused. We used Kiro to make those rules explicit and then to attack them.
 
-### The loop
+### 🔁 The loop
 
 ```mermaid
 flowchart LR
@@ -107,7 +107,7 @@ flowchart LR
 5. **The lessons ledger.** [`lessons-learned.md`](.kiro/steering/lessons-learned.md) is binding steering. Kiro added L-14 to L-22, and later runs record which lesson changed what they did.
 6. **MCP.** A Playwright server ([`.kiro/settings/mcp.json`](.kiro/settings/mcp.json)) lets Kiro open the running app, click through it and screenshot each screen.
 
-### Bugs Kiro caught that would otherwise have shipped
+### 🐛 Bugs Kiro caught that would otherwise have shipped
 
 | What Kiro found | How it proved it | What a user would have seen |
 |---|---|---|
@@ -121,7 +121,7 @@ flowchart LR
 
 Kiro also reports honestly where it disagrees. Asked to fix one triplet bar, it showed from the real reading that the bar could not be recovered, and tested what was true instead. Asked for one fingering pattern on the Nocturne, it explained why its search chose another.
 
-### By the numbers
+### 📊 By the numbers
 
 | | |
 |---|---|
@@ -134,7 +134,7 @@ Kiro also reports honestly where it disagrees. Asked to fix one triplet bar, it 
 
 Every defect, who found it and how it was fixed: [`docs/bugs.md`](docs/bugs.md).
 
-## Architecture
+## 🏗️ Architecture
 
 ```mermaid
 flowchart TB
@@ -179,7 +179,7 @@ flowchart TB
 | Browser I/O and storage | `src/io` | Thin adapters for audio, the score reader and saved scores. They call into core and hold no domain rules. |
 | Score-reading service | `services/omr` | Reads images and keeps nothing. Input is checked at the edge and errors use one structured envelope. |
 
-## User journeys
+## 🧭 User journeys
 
 A first-time visitor learns a demo piece. Labels are the real screen and button names.
 
@@ -221,7 +221,7 @@ flowchart LR
 
 The homr and Audiveris comparison, and why only homr is used: [`docs/omr-comparison.md`](docs/omr-comparison.md).
 
-## Tech stack
+## 🧰 Tech stack
 
 | Layer | Technology | Used for |
 |---|---|---|
@@ -237,7 +237,7 @@ The homr and Audiveris comparison, and why only homr is used: [`docs/omr-compari
 | Testing | Vitest, fast-check, pytest, Hypothesis, Playwright | Unit and property tests in both languages; browser checks |
 | Built with | Kiro: specs, bugfix specs, steering, hooks, custom agents, MCP | See [How Kiro built Rubatone](#how-kiro-built-rubatone) |
 
-## Run it locally
+## 💻 Run it locally
 
 Needs Node 20 or later. The app uses the deployed score-reading service, so nothing else is needed to try uploads.
 
@@ -248,7 +248,7 @@ npm test             # vitest + fast-check property tests
 npm run typecheck
 ```
 
-## How the app reaches the score-reading service
+## 🔌 How the app reaches the score-reading service
 
 Cloudflare Pages only serves the static files (`dist/`). There is **no server code and no secret on Cloudflare**, and no Modal key anywhere in the app. The browser calls the Modal web endpoint directly:
 
@@ -256,7 +256,7 @@ Cloudflare Pages only serves the static files (`dist/`). There is **no server co
 2. The service only answers browsers on `localhost` and `*.rubatone.pages.dev` (`ALLOWED_ORIGINS` in `services/omr/app.py`), caps request sizes, and limits jobs per day and per address, so the open URL cannot be used to run up the bill.
 3. Your Modal login (`modal token new`) stays on your machine and is used only by `modal deploy`. The deployed service needs no credentials of its own.
 
-## Deploy the app (Cloudflare Pages)
+## ☁️ Deploy the app (Cloudflare Pages)
 
 ```bash
 npx wrangler login   # once
@@ -265,7 +265,7 @@ npm run deploy:web   # builds, then uploads dist/ to the Pages project "rubatone
 
 The first deploy to a new account needs the project created first: `npx wrangler pages project create rubatone --production-branch main` (newer wrangler versions may ask for `--force` to create a classic Pages project). The site is served at `https://rubatone.pages.dev`.
 
-## Run your own score-reading service (Modal)
+## 🎼 Run your own score-reading service (Modal)
 
 Needs Python 3.11 or later and a Modal account.
 
@@ -279,7 +279,7 @@ cd services/omr && python -m pytest          # service tests (pytest + hypothesi
 
 The service accepts uploads only from `localhost` and `*.rubatone.pages.dev`. If you deploy the app under another name, add its address to `ALLOWED_ORIGINS` in `services/omr/app.py`. The web endpoint is always warm (about $5 a month); readers start on demand and stay warm for 20 minutes after use. Each line is read by homr. We also tried a second reader, Audiveris, beside it and measured both against the PDF itself; neither was better, so the service uses homr alone ([`docs/omr-comparison.md`](docs/omr-comparison.md)). The service also refuses images with no five-line staff, and caps jobs per day and per address.
 
-## Project layout
+## 📁 Project layout
 
 ```
 src/core/      pure domain logic, no I/O: score parser, bar repair, layers, fingering, judge, report, notation, crop, staff detection, key combinations
@@ -292,7 +292,7 @@ public/        demo pieces and piano samples, with attribution files
 docs/          Kiro ledger (kiro.md), bug log (bugs.md), Kiro's review and QA reports (reviews/)
 ```
 
-## License
+## 📜 License
 
 The project code is MIT licensed (see [`LICENSE`](LICENSE)). Some bundled assets have their own licences, which the MIT licence does not cover:
 
