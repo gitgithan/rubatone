@@ -23,6 +23,12 @@ describe("notation", () => {
       const heads = xml.split("<note").filter((x) => x.includes("<pitch>") && !x.includes('<tie type="stop"/>'));
       expect(heads.length).toBe(full.notes.length);
       expect(heads.filter((x) => x.includes(`color="${MASKED_COLOR}"`)).length).toBe(full.notes.length - shown.size);
+      // Masked notes colour the notehead too (renderers read notehead colour), and gaps never use <forward>.
+      expect(count(xml, new RegExp(`<notehead color="${MASKED_COLOR}">`, "g"))).toBe(count(xml, new RegExp(`<note color="${MASKED_COLOR}"`, "g")));
+      expect(xml).not.toContain("<forward>");
+      // Round trip keeps every note's hand, pitch, start and length, so both staves line up with the score.
+      const key = (n: { hand: string; midi: number; start: number; duration: number }) => `${n.hand}${n.midi}@${n.start}+${n.duration}`;
+      expect(parseMusicXML(xml).notes.map(key).sort()).toEqual(full.notes.map(key).sort());
       expect(count(xml, /<fingering/g)).toBe([...shown].filter((id) => fingers[id]).length);
       // Every measure's voices add up to the bar: no voice overruns its bar.
       expect(xml).not.toMatch(/<duration>-/);

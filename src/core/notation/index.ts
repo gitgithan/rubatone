@@ -67,10 +67,12 @@ export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASK
   const spell = score.keyFifths >= 0 ? SHARP : FLAT;
   const o: string[] = [];
   const valueXml = (v: NoteValue) => `<type>${v.type}</type>${v.dot ? "<dot/>" : ""}${v.triplet ? "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>" : ""}`;
+  // Gaps are written as rests (hidden in the second and later voices) rather than <forward>,
+  // because some renderers misplace the notes that follow a <forward>.
   const rest = (len: number, voice: number, staff: number, visible: boolean) => {
-    const parts = visible ? splitValues(len) : null;
+    const parts = splitValues(len);
     if (!parts) { o.push(`<forward><duration>${len}</duration><voice>${voice}</voice><staff>${staff}</staff></forward>`); return; }
-    for (const v of parts) o.push(`<note><rest/><duration>${Math.round(v.ticks)}</duration><voice>${voice}</voice>${valueXml(v)}<staff>${staff}</staff></note>`);
+    for (const v of parts) o.push(`<note${visible ? "" : ' print-object="no"'}><rest/><duration>${Math.round(v.ticks)}</duration><voice>${voice}</voice>${valueXml(v)}<staff>${staff}</staff></note>`);
   };
   o.push(`<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name></part-name></score-part></part-list><part id="P1">`);
   score.bars.forEach((bar, bi) => {
@@ -107,7 +109,7 @@ export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASK
               const tied = `${tStop ? '<tied type="stop"/>' : ""}${tStart ? '<tied type="start"/>' : ""}`;
               const finger = on && f && pi === 0 && !seg.tieStop ? `<technical><fingering placement="${hand === "R" ? "above" : "below"}">${f}</fingering></technical>` : "";
               o.push(`<note${on ? "" : ` color="${maskedColor}"`}>${ci > 0 ? "<chord/>" : ""}<pitch><step>${step}</step>${alter ? `<alter>${alter}</alter>` : ""}<octave>${Math.floor(n.midi / 12) - 1}</octave></pitch>`
-                + `<duration>${Math.round(v.ticks)}</duration>${ties}<voice>${voice}</voice>${v.type ? valueXml(v) : ""}<staff>${staff}</staff>`
+                + `<duration>${Math.round(v.ticks)}</duration>${ties}<voice>${voice}</voice>${v.type ? valueXml(v) : ""}${on ? "" : `<notehead color="${maskedColor}">normal</notehead>`}<staff>${staff}</staff>`
                 + (tied || finger ? `<notations>${tied}${finger}</notations>` : "") + `</note>`);
             });
           });
