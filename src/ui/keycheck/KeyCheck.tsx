@@ -101,7 +101,7 @@ export function KeyCheck({ settings, update }: { settings: Settings; update: (p:
         <div>
           <h3>Pinned sets that registered</h3>
           <ol className="mono">{s.pinWins.map((v) => <li key={v.join()}>{v.length} keys: {label(v)}</li>)}</ol>
-          {s.pinWins.length === 0 && <p className="muted">Click keys to pin a set (orange), then hold it.</p>}
+          {s.pinWins.length === 0 && <p className="muted">Click keys to pin a set (outlined), then hold it.</p>}
         </div>
       </div>
       <div className="kbsaved">

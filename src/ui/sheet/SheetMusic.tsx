@@ -17,7 +17,7 @@ export function SheetMusic({ xml, tick, fromTick, compact = false, markBar = nul
     osmd.current = new OpenSheetMusicDisplay(host.current, {
       backend: "svg", autoResize: !print, drawTitle: print, drawSubtitle: print, drawComposer: false, drawPartNames: false,
       drawMeasureNumbers: true, followCursor: true, autoBeam: true, colorStemsLikeNoteheads: true, drawingParameters: compact ? "compacttight" : "default",
-      cursorsOptions: [{ type: 0, color: "#2e7d4f", alpha: 0.45, follow: true }],
+      cursorsOptions: [{ type: 0, color: "#7ccf00", alpha: 0.5, follow: true }],
     });
   }, [compact, print]);
 

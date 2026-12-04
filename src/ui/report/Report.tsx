@@ -20,7 +20,7 @@ export function ReportView({ report, onRetry, onBack, onSlower, keyboardNote = n
           const tempo = b.meanOffsetMs === null ? "" : b.meanOffsetMs < -40 ? "hurried" : b.meanOffsetMs > 40 ? "dragged" : "";
           return (
             <div key={b.bar} className={`bar ${tempo}`} title={`Bar ${b.bar}: ${b.hit}/${b.notes} notes${b.meanOffsetMs !== null ? `, average ${Math.round(b.meanOffsetMs)} ms ${b.meanOffsetMs < 0 ? "early" : "late"}` : ""}`}>
-              <div className="fill" style={{ height: `${b.accuracy}%`, background: b.accuracy >= 90 ? "#2e7d4f" : b.accuracy >= 70 ? "#c79a1e" : "#c2410c" }} />
+              <div className="fill" style={{ height: `${b.accuracy}%`, background: b.accuracy >= 90 ? "#b8f53c" : b.accuracy >= 70 ? "#f6b93b" : "#ff4d6c" }} />
               <span>{b.bar}</span>
               {tempo && <i>{tempo === "hurried" ? "«" : "»"}</i>}
             </div>

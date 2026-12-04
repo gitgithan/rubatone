@@ -42,8 +42,9 @@ export function App() {
 function Home({ handSize }: { handSize: string | null }) {
   return (
     <section className="home">
-      <h1>Get a piece into your hands faster.</h1>
-      <p className="lead">Rubatone reads a score, thins it out into layers you can actually play, shows a fingering that fits your hand before you start, and trains rhythm and finger order on your computer keyboard.</p>
+      <h1>Learn the real piece, <em>on the keyboard you already have.</em></h1>
+      <p className="lead">Rubatone reads a printed score, thins it into layers you can actually play, fingers it for your hand, and trains you on your computer keyboard: one key for each finger.</p>
+      <Stitch />
       <div className="cards">
         <a className="card" href="#/hand">
           <span className="step">1</span>
@@ -65,5 +66,25 @@ function Home({ handSize }: { handSize: string | null }) {
         </a>
       </div>
     </section>
+  );
+}
+
+/** The idea in one picture: ten fingers on piano keys, stitched to nine computer keys (the thumbs share Space). */
+function Stitch() {
+  // White keys C D E F G A B C D E; a black key follows C, D, F, G, A (and C, D again).
+  const keys = ["A", "S", "D", "F", "␣", "␣", "J", "K", "L", ";"];
+  const blackAfter = new Set([0, 1, 3, 4, 5, 7, 8]);
+  return (
+    <>
+      <div className="stitch" aria-hidden="true">
+        {keys.map((k, i) => (
+          <span key={i} style={{ display: "contents" }}>
+            <span className={`pk ${k === "␣" ? "thumb" : ""}`}><b>{k === "␣" ? "space" : k}</b></span>
+            {blackAfter.has(i) && <span className="pk blk" />}
+          </span>
+        ))}
+      </div>
+      <p className="stitch-cap">left hand 5 4 3 2 · both thumbs on space · right hand 2 3 4 5</p>
+    </>
   );
 }

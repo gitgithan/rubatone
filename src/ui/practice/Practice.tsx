@@ -273,14 +273,18 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
           <>
             <h3>Practice</h3>
             <div className="controls side-controls">
-              <label>Layer<select value={level} onChange={(e) => setLevel(Number(e.target.value) as LayerLevel)}>{LAYERS.map((l) => <option key={l.level} value={l.level}>{l.label}</option>)}</select></label>
-              <label>Hands<select value={hands} onChange={(e) => setHands(e.target.value as HandChoice)}><option value="R">Right only</option><option value="L">Left only</option><option value="both">Both</option></select></label>
+              <label>Layer<span className="layers" role="radiogroup" aria-label="Layer">{LAYERS.map((l) => (
+                <button key={l.level} role="radio" aria-checked={level === l.level} className={level === l.level ? "on" : ""} onClick={() => setLevel(l.level)}><b>{l.level}</b>{l.label.replace(/^\d · /, "")}</button>
+              ))}</span></label>
+              <label>Hands<span className="seg hands" role="radiogroup" aria-label="Hands">{([["L", "Left"], ["both", "Both"], ["R", "Right"]] as [HandChoice, string][]).map(([v, t]) => (
+                <button key={v} role="radio" aria-checked={hands === v} className={`${v} ${hands === v ? "on" : ""}`} onClick={() => setHands(v)}>{t}</button>
+              ))}</span></label>
               <label>Bars<span className="pair"><input type="number" min={1} max={to} value={from} onChange={(e) => setFrom(Math.max(1, Math.min(Number(e.target.value), to)))} />to<input type="number" min={from} max={score.bars.length} value={to} onChange={(e) => setTo(Math.max(from, Math.min(Number(e.target.value), score.bars.length)))} /></span></label>
               <label>Tempo<span className="pair"><input type="range" min={0.3} max={2} step={0.05} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /><span>{Math.round(speed * 100)}%</span></span></label>
             </div>
             <h3>Fingering</h3>
             <div className="controls side-controls">
-              <label>Hand<span className="sizes">{SIZES.map((s) => <button key={s.size} className={size === s.size ? "on" : ""} onClick={() => update({ handSize: s.size })}>{s.label}</button>)}</span></label>
+              <label>Hand<span className="sizes seg">{SIZES.map((s) => <button key={s.size} className={size === s.size ? "on" : ""} onClick={() => update({ handSize: s.size })}>{s.label}</button>)}</span></label>
               <a href="#/hand" className="muted measure">Measure your hand</a>
               {kbFit && <KeyboardFitView fit={kbFit} max={settings.keyboard?.max ?? null} />}
               <label>Highlight<select value={mark} onChange={(e) => setMark(e.target.value as typeof mark)}>
@@ -318,7 +322,7 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
             <div className="layerdiff">
               {diff.added.length === 0 ? <span>Layer {level} adds no notes to layer {level - 1} in these bars{diff.lengthChanged.length ? `; ${diff.lengthChanged.length} notes are played at their written length instead of held` : ""}.</span> : (
                 <>
-                  <b>Layer {level} adds {diff.added.length} note{diff.added.length > 1 ? "s" : ""}</b> to layer {level - 1} (orange)
+                  <b>Layer {level} adds {diff.added.length} note{diff.added.length > 1 ? "s" : ""}</b> to layer {level - 1} (orange on the sheet, outlined in green on the roll)
                   {diff.lengthChanged.length > 0 && <>, and {diff.lengthChanged.length} held note{diff.lengthChanged.length > 1 ? "s" : ""} go back to their written length</>}:
                   <span className="diffbars">{diff.byBar.map((b) => <button key={b.bar} className={`jump ${sel?.bar === b.bar ? "on" : ""}`} onClick={() => setSelected(diff.added.find((n) => n.bar === b.bar)!.id)}>bar {b.bar} <b>+{b.added}</b></button>)}</span>
                 </>
