@@ -56,12 +56,14 @@ Browser (Vite + React + TypeScript)           OMR service (Python, FastAPI)
 Uploaded scores are processed to MusicXML and not stored beyond the job. Example pieces carry source and license in `public/examples/ATTRIBUTION.md`.
 
 ## Open design questions
-- Sampled piano versus synth for the demo.
 - ABRSM marking wording (verify before showing).
 - How much of the correction screen fits in the time left (minimum: choose a bar, edit pitch and duration).
 
-## As built (wave 2) and open gaps
-- Score view is a piano roll (SVG) with finger numbers, flags, bar numbers and bars needing review shaded, not OpenSheetMusicDisplay. Reason: it shows fingering, flags and the playhead on one surface with no layout risk; notation view is a later option.
-- Playback is a small Web Audio synth (`src/io/audio.ts`), not Tone.js: no extra dependency, and the game times presses with `performance.now()` and `event.timeStamp`.
+## As built (wave 2b) and open gaps
+- Score view: sheet music (OpenSheetMusicDisplay, from `core/notation`) above an SVG piano roll, both always visible. Masked notes are grey, layer additions or hand-size changes are orange (one highlight at a time), and a selected note's bar is shaded on both views.
+- Fingering: computed once on the full score (`core/transfer`) with a span table per finger pair scaled by hand size. Five-finger windows are searched as one unit.
+- Playback: Salamander Grand Piano samples through Web Audio (`src/io/audio.ts`), scheduled just ahead of the playhead, so layer and hand changes apply while listening. The game times presses with `performance.now()` and `event.timeStamp`.
+- PDF input: pdf.js preview in the browser. The user selects whole lines, and each line is read in its own Modal container (`POST /images`, see `.kiro/specs/pdf-preview/`).
+- Practice screen: settings in a left panel with Listen and Play pinned at the top; the music fills the right side.
 - Report areas are plain (notes, rhythm, steadiness, holding, fingering). ABRSM wording is not shown until verified (R6.2 open).
 - Not built yet: bar correction screen (R1.3), offer to recompute fingering after repeated errors (R4.5, the report suggests it in text only), recording transcription (R7).
