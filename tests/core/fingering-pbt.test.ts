@@ -304,3 +304,86 @@ describe("fingering PBT counterexamples (finger-span)", () => {
     }
   });
 });
+
+// ---- P8-P10: melodic fingering (bugfix: fingering-melody-position) ----
+describe("fingering PBT: melodic position (melody-position)", () => {
+  it("P8: a leap of 5-7 semitones that starts a phrase puts the thumb and finger 5 on the leap", () => {
+    // Property (invariant): the line starts with a leap of 5-7 semitones (up or down), every later
+    // note lies inside the range of the leap, there are at most five distinct pitches, and the
+    // thumb note (lowest for RH, highest for LH) is a white key. Then the lower note of the leap
+    // has finger 1 and the upper finger 5 for RH, and the reverse for LH.
+    const arb = fc.record({
+      hand: handArb, size: sizeArb, lo: fc.integer({ min: 40, max: 80 }), leap: fc.integer({ min: 5, max: 7 }),
+      up: fc.boolean(), inner: fc.uniqueArray(fc.integer({ min: 1, max: 6 }), { maxLength: 3 }),
+      rest: fc.array(fc.nat(), { maxLength: 10 }),
+    });
+    fc.assert(fc.property(arb, ({ hand, size, lo, leap, up, inner, rest }) => {
+      const hi = lo + leap;
+      fc.pre(!isBlack(hand === "R" ? lo : hi));
+      const pool = [lo, hi, ...inner.filter((o) => o < leap).map((o) => lo + o)];
+      const ps = [up ? lo : hi, up ? hi : lo, ...rest.map((k) => pool[k % pool.length]!)];
+      const ns = line(hand, ps);
+      const r = assignFingering(ns, hand, size);
+      const [fLo, fHi] = hand === "R" ? [1, 5] : [5, 1];
+      return ns.every((n) => n.midi !== lo || r.fingers[n.id] === fLo) && ns.every((n) => n.midi !== hi || r.fingers[n.id] === fHi);
+    }), CFG);
+  });
+
+  it("P9: a repeated neighbour-tone figure X-Y-X-Y never uses the thumb", () => {
+    // Property (invariant): a line of 4-8 notes alternating between two pitches 1 or 2 semitones
+    // apart has no note on finger 1, for either hand and every hand size.
+    fc.assert(fc.property(handArb, sizeArb, fc.integer({ min: 40, max: 90 }), fc.integer({ min: 1, max: 2 }),
+      fc.boolean(), fc.integer({ min: 4, max: 8 }), (hand, size, x, d, startHigh, len) => {
+        const ps = Array.from({ length: len }, (_, i) => ((i % 2 === 0) === startHigh ? x + d : x));
+        const ns = line(hand, ps);
+        const r = assignFingering(ns, hand, size);
+        return ns.every((n) => r.fingers[n.id] !== 1);
+      }), CFG);
+  });
+
+  it("P10: where reach is not in question, small, medium and large hands give the same fingering", () => {
+    // Property (invariant): for a line whose every move is a step of 0-2 semitones or a shift of
+    // 13-19 semitones, the fingering does not depend on the hand size.
+    const stepArb = fc.oneof({ weight: 5, arbitrary: fc.integer({ min: -2, max: 2 }) },
+      { weight: 1, arbitrary: fc.constantFrom(13, -13, 15, -15, 17, -17, 19, -19) });
+    fc.assert(fc.property(handArb, fc.integer({ min: 40, max: 80 }), fc.array(stepArb, { minLength: 1, maxLength: 16 }),
+      (hand, start, steps) => {
+        const ps = [start];
+        for (const s of steps) ps.push(ps[ps.length - 1]! + s);
+        fc.pre(ps.every((p) => p >= 24 && p <= 100)); // clamping would create a 12-semitone move, which is a reach question
+        const ns = line(hand, ps);
+        const [a, b, c] = sizes.map((sz) => fingersOf(ns, assignFingering(ns, hand, sz)));
+        expect(b).toEqual(a);
+        expect(c).toEqual(a);
+        return true;
+      }), CFG);
+  });
+});
+
+describe("fingering PBT counterexamples (melody-position)", () => {
+  const notesOf = (f: string, hand: Hand, bar: number) => {
+    const layer = makeLayer(parseMusicXML(readFileSync(`public/examples/${f}.musicxml`, "utf8")), 4, "both");
+    return { layer, ns: layer.notes.filter((n) => n.hand === hand && n.bar <= bar).sort((a, b) => a.start - b.start || a.midi - b.midi) };
+  };
+  it("Minuet in G, RH bar 1: D5 G4 A4 B4 C5 is 5 1 2 3 4 for every hand size", () => {
+    const { layer, ns } = notesOf("minuet_in_g", "R", 1);
+    for (const size of sizes) {
+      const r = fingerScore(layer.notes, size).R;
+      expect(ns.slice(0, 5).map((n) => `${n.midi}:${r.fingers[n.id]}`)).toEqual(["74:5", "67:1", "69:2", "71:3", "72:4"]);
+    }
+  });
+  it("Nocturne, RH bar 1: G5 F5 G5 F5 does not use the thumb", () => {
+    const { layer, ns } = notesOf("chopin_nocturne_op9_2", "R", 1);
+    for (const size of sizes) {
+      const r = fingerScore(layer.notes, size).R;
+      expect(ns.slice(0, 4).map((n) => r.fingers[n.id]).filter((f) => f === 1)).toEqual([]);
+    }
+  });
+  it("Nocturne: the bass note Eb2 gets finger 5 for every hand size", () => {
+    const { layer, ns } = notesOf("chopin_nocturne_op9_2", "L", 1);
+    for (const size of sizes) {
+      const r = fingerScore(layer.notes, size).L;
+      expect(ns.filter((n) => n.midi === 39).map((n) => r.fingers[n.id])).toEqual([5, 5]);
+    }
+  });
+});
