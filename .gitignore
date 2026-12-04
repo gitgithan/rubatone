@@ -18,3 +18,7 @@ logs/
 node_modules
 node_modules/
 spikes/**/data/
+
+# Playwright MCP page snapshots and console logs from Kiro's visual QA (screenshots are kept)
+docs/showcase/qa/*.yml
+docs/showcase/qa/*.log
