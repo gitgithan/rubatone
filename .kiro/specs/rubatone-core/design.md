@@ -59,3 +59,9 @@ Uploaded scores are processed to MusicXML and not stored beyond the job. Example
 - Sampled piano versus synth for the demo.
 - ABRSM marking wording (verify before showing).
 - How much of the correction screen fits in the time left (minimum: choose a bar, edit pitch and duration).
+
+## As built (wave 2) and open gaps
+- Score view is a piano roll (SVG) with finger numbers, flags, bar numbers and bars needing review shaded, not OpenSheetMusicDisplay. Reason: it shows fingering, flags and the playhead on one surface with no layout risk; notation view is a later option.
+- Playback is a small Web Audio synth (`src/io/audio.ts`), not Tone.js: no extra dependency, and the game times presses with `performance.now()` and `event.timeStamp`.
+- Report areas are plain (notes, rhythm, steadiness, holding, fingering). ABRSM wording is not shown until verified (R6.2 open).
+- Not built yet: bar correction screen (R1.3), offer to recompute fingering after repeated errors (R4.5, the report suggests it in text only), recording transcription (R7).

@@ -20,15 +20,15 @@ Handoff after Wave 1: tests pass, a report per task, and the user reviews before
 ## Wave 2: product surfaces (after Wave 1 merges)
 - [x] T5b App shell first, alone: Vite + React, routing, shared settings (hand size, key mapping) in `src/ui/app`, `src/io`. Every other Wave 2 screen plugs into it.
 - [x] T16 Hand-size check with card calibration and real-size keys (R4.7). `src/core/handsize`, `src/ui/handsize`.
-- [ ] T6 Score view, playback, current-note highlight (R3). `src/ui/score`.
-- [ ] T7 Fingering preview and flags on score and keyboard, override and recompute (R4). `src/ui/fingering`.
-- [ ] T8 Keyboard rhythm game with timing windows and held notes (R5.1 to R5.5). `src/ui/game`, `src/core/judge`. Shared-Space thumb rule.
+- [x] T6 Score view, playback, current-note highlight (R3). `src/ui/score`.
+- [x] T7 Fingering preview and flags on score and keyboard, override and recompute (R4). `src/ui/fingering`.
+- [x] T8 Keyboard rhythm game with timing windows and held notes (R5.1 to R5.5). `src/ui/game`, `src/core/judge`. Shared-Space thumb rule.
 - [x] T8b Keyboard check screen (R5.6). `src/core/rollover`, `src/ui/keycheck`. Port of the spike page.
-- [ ] T9 Run report with at most three suggestions (R6). `src/core/report`, `src/ui/report`.
-- [ ] T10 Upload flow and bar correction screen (R1.3). `src/ui/import`.
+- [~] T9 Run report with at most three suggestions (R6). Built; ABRSM wording open (R6.2). `src/core/report`, `src/ui/report`.
+- [~] T10 Upload flow and bar correction screen (R1.3). Upload built; correction screen open. `src/ui/import`.
 
 ## Wave 3: ship
-- [ ] T11 Precompute the three example pieces and add attribution (R1.5, R8.2). `public/examples`.
+- [x] T11 Precompute the three example pieces and add attribution (R1.5, R8.2). `public/examples`.
 - [ ] T12 Deploy: Cloudflare Pages for the site, Modal for the OMR service (R8.1).
 - [ ] T13 Polish pass: layout, empty states, errors, keyboard hints. Review in a browser with the user.
 - [ ] T14 README with run instructions, license check, submission audit.
