@@ -1,33 +1,36 @@
-// Client for the OMR service (services/omr). Validates every response before use.
+// Client for the OMR service (services/omr). Validates every response before use (see core/omrReply).
 export const OMR_URL = (import.meta.env.VITE_OMR_URL as string | undefined) ?? "https://han-qi91--rubatone-omr-web.us-east.modal.run";
 
-import { parseEnvelope, type AppError } from "../core/contracts";
+import type { AppError } from "../core/contracts";
+import { checkPages, networkError, parseJobReply, parseSubmitReply, type OmrStatus } from "../core/omrReply";
+import { parseMusicXML } from "../core/score";
 
 export type OmrError = AppError;
-export type OmrStatus = { status: "running"; pages: number | null; done: number } | { status: "done"; pages: string[]; seconds: number } | { status: "error"; error: OmrError };
-
-const asError = parseEnvelope;
+export type { OmrStatus };
 
 export async function submitPdf(file: File): Promise<string> {
-  // Raw PDF body: the service caps the stream as it reads it.
-  const r = await fetch(`${OMR_URL}/`, { method: "POST", body: file, headers: { "content-type": "application/pdf" } });
-  const v: unknown = await r.json().catch(() => null);
-  const err = asError(v);
-  if (err) throw Object.assign(new Error(err.message), { omr: err });
-  const job = (v as { job?: unknown })?.job;
-  if (r.status !== 202 || typeof job !== "string") throw new Error(`Unexpected reply from the score reader (HTTP ${r.status}).`);
-  return job;
+  let status: number, body: unknown;
+  try {
+    // Raw PDF body: the service caps the stream as it reads it.
+    const r = await fetch(`${OMR_URL}/`, { method: "POST", body: file, headers: { "content-type": "application/pdf" } });
+    status = r.status;
+    body = await r.json().catch(() => null);
+  } catch {
+    throw Object.assign(new Error(networkError().message), { omr: networkError() });
+  }
+  const v = parseSubmitReply(status, body);
+  if ("error" in v) throw Object.assign(new Error(v.error.message), { omr: v.error });
+  return v.job;
 }
 
 export async function pollJob(job: string): Promise<OmrStatus> {
-  const r = await fetch(`${OMR_URL}/jobs/${encodeURIComponent(job)}`);
-  const v = (await r.json().catch(() => null)) as Record<string, unknown> | null;
-  const err = asError(v);
-  if (err) return { status: "error", error: err };
-  if (v?.status === "running") return { status: "running", pages: typeof v.pages === "number" ? v.pages : null, done: typeof v.done === "number" ? v.done : 0 };
-  if (v?.status === "done" && Array.isArray(v.pages)) {
-    const pages = v.pages.map((p) => (p as { musicxml?: unknown }).musicxml).filter((x): x is string => typeof x === "string");
-    return { status: "done", pages, seconds: typeof v.seconds === "number" ? v.seconds : 0 };
+  let status: number, body: unknown;
+  try {
+    const r = await fetch(`${OMR_URL}/jobs/${encodeURIComponent(job)}`);
+    status = r.status;
+    body = await r.json().catch(() => null);
+  } catch {
+    return { status: "error", error: networkError() };
   }
-  return { status: "error", error: { code: "BAD_REPLY", message: `Unexpected reply from the score reader (HTTP ${r.status}).`, details: {}, retryable: true } };
+  return checkPages(parseJobReply(status, body), (xml) => parseMusicXML(xml));
 }

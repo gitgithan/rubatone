@@ -54,7 +54,12 @@ export function Game({ score, sheetXml, accompaniment, fingers, flags, speed, fr
       o.stops.forEach((s) => s());
       open.delete(e.code);
     };
-    addEventListener("keydown", down); addEventListener("keyup", up);
+    // The window lost focus: its keyup events are lost, so release every held key now.
+    const blur = () => {
+      for (const [, o] of open) { events[o.idx]!.upMs = now(); o.stops.forEach((s) => s()); }
+      open.clear();
+    };
+    addEventListener("keydown", down); addEventListener("keyup", up); addEventListener("blur", blur);
 
     let raf = 0, lastSheet = -1e9;
     const msPerTick = secPerTick * 1000;
@@ -102,7 +107,7 @@ export function Game({ score, sheetXml, accompaniment, fingers, flags, speed, fr
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(raf); removeEventListener("keydown", down); removeEventListener("keyup", up); accStops.forEach((s) => s()); open.forEach((o) => o.stops.forEach((s) => s())); };
+    return () => { cancelAnimationFrame(raf); removeEventListener("keydown", down); removeEventListener("keyup", up); removeEventListener("blur", blur); accStops.forEach((s) => s()); open.forEach((o) => o.stops.forEach((s) => s())); };
   }, [running]);
 
   return (

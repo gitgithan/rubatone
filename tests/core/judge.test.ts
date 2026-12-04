@@ -51,6 +51,22 @@ describe("judge", () => {
     expect(run(-301)).toBeLessThanOrEqual(run(-166));
   });
 
+  it("property: one Space press never satisfies two thumb notes of the same hand more than 30 ms apart", () => {
+    // Invariant: a press serves at most the thumb notes struck together; a later note of the same hand needs its own press.
+    fc.assert(fc.property(fc.integer({ min: 400, max: 5000 }), fc.integer({ min: 31, max: 300 }), fc.integer({ min: -60, max: 60 }), fc.constantFrom("L", "R" as const), fc.boolean(), (start, gap, off, hand, held) => {
+      const a: Target = { id: "a", key: "Space", hand: hand as "L" | "R", finger: 1, midi: 60, bar: 1, startMs: start, endMs: start + 100 };
+      const b: Target = { ...a, id: "b", startMs: start + gap, endMs: start + gap + 100 };
+      const [, jb] = judgeRun([a, b], [{ key: "Space", downMs: start + off, upMs: held ? null : start + 50 }]);
+      expect(jb!.grade).toBe("missed");
+    }), cfg);
+  });
+
+  it("regression: a Space press for a thumb note 200 ms later in the same hand does not count for the second note", () => {
+    const a: Target = { id: "a", key: "Space", hand: "L", finger: 1, midi: 60, bar: 1, startMs: 1000, endMs: 1100 };
+    const b: Target = { ...a, id: "b", startMs: 1200, endMs: 1300 };
+    expect(judgeRun([a, b], [{ key: "Space", downMs: 1000, upMs: 1100 }]).map((j) => j.grade)).toEqual(["perfect", "missed"]);
+  });
+
   it("one Space press serves both thumbs struck together", () => {
     const a: Target = { id: "l", key: "Space", hand: "L", finger: 1, midi: 55, bar: 1, startMs: 1000, endMs: 1500 };
     const b: Target = { ...a, id: "r", hand: "R", midi: 60 };
