@@ -32,6 +32,7 @@ Handoff after Wave 1: tests pass, a report per task, and the user reviews before
 - [x] T18 Notation XML with masked notes in grey and fingering on layer notes (R9.1, R10.2). `src/core/notation`. Properties: every note written once, masked count, one fingering per layer note, round trip.
 - [x] T19 Sheet music view with cursor in preview and game (R10.1, R10.3). `src/ui/sheet`.
 - [x] T20 Both hands by default; finger numbers on falling notes (R11.2, R10.2). `src/ui/practice`, `src/ui/game`.
+- [x] T23 Fingering transfers between layers: computed on the full score, filtered per layer; overrides win (R9.4). `src/core/transfer`. Open: fingering engine drops notes beyond five per hand (review F8) and infeasible overrides (F9).
 - [ ] T21 Kiro pbt-verifier on fingering: properties for hand direction (ascending right-hand steps take ascending fingers within a position) and no needless finger skips (R4.1). Bugfix spec for each failure.
 - [ ] T22 Kiro contract-auditor on wave 2 diff; Kiro default agent checks requirements R1 to R11 against the build and lists gaps.
 

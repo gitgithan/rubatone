@@ -70,6 +70,7 @@ Rubatone helps piano learners get a piece into their hands faster. It reads a PD
 1. The system shall show the full score at every layer. Notes outside the chosen layer shall be shown in grey (masked) and not judged, so the learner sees the main line, then the bass, then the harmony, and where the complexity comes from.
 2. When the user steps from layer 1 to layer 4, the same piece and bars shall stay in view; only which notes are masked changes.
 3. The demo shall need only two or three pieces, each learned through its layers.
+4. Fingering shall be computed once on the full score. A note shall keep the same finger in every layer and bar range, and a learner's override shall apply in every layer, so what is learned in a simpler layer transfers to the fuller ones.
 
 ### R10 Read while playing (user feedback, wave 2)
 1. The system shall show the piece as sheet music (treble and bass staves, note values, rests, key and time signature) in the preview and during the game, so the learner can read ahead and see how long each note lasts.
