@@ -16,7 +16,7 @@ function fixVoice(items: Item[], expected: number): Item[] | null {
   const results = new Map<string, Item[]>();
   const exact = new Set<string>();
   for (let i = 0; i < items.length; i++) {
-    const it = items[i];
+    const it = items[i]!;
     const oldEnd = it.offset + it.duration;
     for (const d of STANDARD_DURATIONS) {
       if (d >= it.duration) continue;
