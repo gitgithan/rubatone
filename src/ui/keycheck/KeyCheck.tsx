@@ -44,7 +44,7 @@ export function KeyCheck() {
   return (
     <section className="panel">
       <h1>Check your keyboard</h1>
-      <p>Rubatone plays with nine keys: <b>A S D F</b> for left fingers 5 4 3 2, <b>J K L ;</b> for right fingers 2 3 4 5, and <b>Space</b> for both thumbs. Rest your fingers on them and <b>hold all nine down together</b>. Blue keys are the ones the browser sees.</p>
+      <p>Rubatone plays with nine keys: <b>A S D F</b> for left fingers 5 4 3 2, <b>J K L ;</b> for right fingers 2 3 4 5, and <b>Space</b> for both thumbs. Rest your fingers on them and <b>hold all nine down together</b>. Highlighted keys are the ones the browser sees held.</p>
       <div className={`status ${allPinned ? "good" : ""}`}>
         {allPinned ? "All pinned keys registered together ✓" : `Pinned keys held: ${pinnedDown} / ${pins.length}`}
         {isGamePins && gameOk && !allPinned && <span> · your keyboard passed the nine-key test</span>}
