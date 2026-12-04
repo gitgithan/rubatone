@@ -18,6 +18,26 @@
 | ![Octave Climb: the notes whose finger changes between a small and a large hand are orange](docs/images/diff-hand-size.png) | ![Moonlight Sonata at layer 2: the notes this layer adds over layer 1 are orange, the notes still masked are grey](docs/images/diff-layer.png) |
 | **Fingers that change, small vs large hand.** 8 notes in Octave Climb get a different finger for a large hand; a list gives both ("Bar 1, E5: small 5, large 4"). | **What this layer adds.** Layer 2 of Moonlight adds 4 notes to layer 1 (bar 3 +1, bar 4 +1, bar 5 +2). Grey notes are not in this layer yet; the same notes are outlined on the piano roll. |
 
+**Flags before you play.** Click one flagged passage and its bar is highlighted on both the sheet and the roll, with that note picked out so you can change its finger:
+
+![Nocturne at layer 4: one flag clicked, its bar shaded on the sheet and the piano roll](docs/images/flag-click.png)
+
+**Play it, then see how it went.** The falling-note game uses nine keys, one per finger. At the end the report shows accuracy per bar and at most three things to fix. (This run was played by a script, not a person.)
+
+| Play | How it went |
+|---|---|
+| ![The falling-note game: nine lanes, finger numbers on the notes, the sheet scrolling above](docs/images/play.png) | ![The report: score, bar by bar accuracy, three suggestions](docs/images/report.png) |
+
+**Two checking screens, before you start.**
+
+| Measure your hand | Check your keyboard |
+|---|---|
+| ![Hand size: real-size piano keys; click the furthest key your little finger reaches](docs/images/hand-size.png) | ![Keyboard check: hold the nine game keys together and see which the keyboard registers](docs/images/keyboard-check.png) |
+
+**The idea that makes it work: a key is a finger, not a note.** On a piano, each key is one pitch. In Rubatone the same key (say `J`) plays a different note every time it comes round, because it stands for a *finger*, not a pitch. The sheet and the falling lanes tell you which note that finger is playing. So you practise what is hard about the piano without a piano: which finger goes where, in what order and at what moment, and that trains hand coordination, even though the sound comes from the app.
+
+Because a key means "this finger" and not "this pitch", the same app can drive **other instruments**. The same lanes could play drums or other percussion: a key per limb or per pad, with notes falling to the beat. We built it for piano; drums would need a new mapping from score to lanes, not a new app.
+
 **Rubbish in, polite refusal out.** A text PDF is stopped in the browser before anything is uploaded:
 
 ![The sheet-music guard refusing a page of text](docs/images/upload-guard.png)
