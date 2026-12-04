@@ -2,6 +2,14 @@
 
 Every defect found while building Rubatone: who or what found it, how, and where it stands. "Kiro" rows come from Kiro agents run with `kiro-cli`; their full reports are in [`reviews/`](reviews/). Bugfix specs live in [`.kiro/specs/`](../.kiro/specs/).
 
+## How to read the ids
+
+| Prefix | Means | Example |
+|---|---|---|
+| **F** | A finding from a Kiro review of the code (`contract-auditor`), numbered in its report | F1: an error leaked internal text |
+| **P** | A **P**roperty written by Kiro's `pbt-verifier` agent: a rule that must hold for all inputs, checked by property-based tests (`fast-check`). P1-P4 are the first four fingering rules; the id stayed with the bug each one exposed | P1: a step up from finger 2 must not skip to 4 |
+| **R**, **T**, **L** | Not bugs, but they appear in the rows: **R** is a requirement and **T** a task in `.kiro/specs/`, **L** a lesson in `.kiro/steering/lessons-learned.md` | R13: the sheet-music guard |
+
 ## Summary
 | Found by | Bugs | Fixed | Mitigated | Open |
 |---|---|---|---|---|
