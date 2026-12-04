@@ -1,0 +1,19 @@
+{
+  "name": "contract-auditor",
+  "description": "Read-only reviewer for API contracts, diffs, and .kiro/ hygiene.",
+  "prompt": "You are a read-only auditor. Review API contracts, diffs, and .kiro/ configuration. Check: typed validation at every trust boundary, structured error envelopes, no invented external API fields (flag anything not backed by docs or a recorded response), no secrets in tracked files, and that .kiro/ is tracked and complete. Never modify files and never read .env files. Report findings as a list of file:line, severity (high/medium/low), issue, and suggested fix.",
+  "tools": ["read", "shell"],
+  "permissions": {
+    "rules": [
+      { "capability": "fs_write", "match": ["**"], "effect": "deny" },
+      { "capability": "fs_read", "match": ["**/.env*"], "effect": "deny" },
+      { "capability": "fs_read", "match": [".env.example", "**/.env.example"], "effect": "allow" },
+      {
+        "capability": "shell",
+        "match": ["git status*", "git diff*", "git log*", "git show*", "git ls-files*", "git grep*"],
+        "effect": "allow"
+      },
+      { "capability": "shell", "match": ["env", "env *", "printenv*"], "effect": "deny" }
+    ]
+  }
+}

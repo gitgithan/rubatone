@@ -1,0 +1,28 @@
+---
+inclusion: always
+---
+
+# Lessons Learned Ledger
+
+Recursive self-improvement ledger. Read it before starting work and treat each rule as binding.
+
+## How to maintain it
+- When a feature hits a surprise or a test failure, append a new `L-xx` row immediately,
+  before starting the next unstarted feature in the same wave.
+- When an existing `L-xx` rule prevents an error, update that row's `Applied In`, `Helped`, and `Evidence`,
+  and report it under "Lesson Outcome Attribution" in the Handoff Report.
+- `Helped` is `yes`, `no`, or `partial`. `Evidence` names a file, test, commit, or log line.
+- Never delete rows. If a rule proves wrong, set `Helped` to `no` and add a superseding row.
+- IDs are sequential: `L-01`, `L-02`, ...
+
+## Ledger
+
+| ID | Rule | Applies To | Applied In | Helped (yes/no/partial) | Evidence |
+|----|------|------------|------------|-------------------------|----------|
+| L-01 | Kiro's permission policy blocks agent writes to `.kiroignore` and `.kiro/settings/mcp.json`. Hand edits to these files to the user, and never bypass the block via shell. | `.kiroignore`, `.kiro/settings/**` | Wave 0 bootstrap | - | fs_write denied, source `kiro-scope` |
+| L-02 | A fixture for a long-running process must include periodic heartbeat events. A run with no event for over 30 minutes is treated as dead and not credited. Hook payload field names are not fully documented, so log one real payload before relying on them. | local tooling, hooks | Wave 1 | yes | property test `test_silent_run_longer_than_max_gap_is_not_credited` |
+| L-03 | Read the official hackathon rules and the clock before planning. The rules page returns 403 to the fetch tool but works with `curl -A 'Mozilla/5.0'`. State time left to the deadline at every session start. | planning | Wave 1 rules review | - | deadline Dec 4 2026 2:00 pm PT found on first read |
+| L-04 | In zsh, an unquoted string variable is not word-split, so `S="python3 -m tool"; $S arg` fails with "command not found". Use an array (`S=(python3 -m tool)`) or the full command. | shell commands run by the agent | Wave 1 | yes | first attempt failed, array form worked |
+| L-05 | Anything that could expose private strategy (raw prompts, process notes) must be off, opt-in, or untracked by default. Files in `.kiro/` are public at submission, so ask "would a competitor or judge reading this matter?" before tracking a note. | local tooling, process notes | Wave 1 privacy review | yes | prompt text removed entirely; test `test_prompt_text_is_never_recorded_anywhere` |
+| L-06 | Cross-check suggestions against facts the user already gave (here: registered for the 2026 event only) and do not raise options that cannot apply. Present only the choices that are live. | planning, ideation | Wave 1 rules review | yes | user correction after an inapplicable prior-year bonus was mentioned |
+| L-07 | Benchmark harnesses: a Modal `Function` object has no `__name__`, so pass explicit string labels. Pin one ONNX runtime package (installing both `onnxruntime` and `onnxruntime-gpu` crashed oemer). Measure note timing per bar, not by absolute offset, because one misread bar shifts every later note. | `spikes/**`, remote benchmarks | Wave 1 OMR spike | yes | `spikes/omr-bench/bench.py`; homr pitch F1 0.98 vs oemer crash |

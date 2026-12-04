@@ -1,0 +1,21 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.kiro/settings/mcp.local.json
+
+# Build / env artifacts
+.venv/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+
+# Third-party sample data (licenses vary; see spikes/*/README)
+spikes/**/data/
+
+# Local run artifacts
+logs/
+.hypothesis/

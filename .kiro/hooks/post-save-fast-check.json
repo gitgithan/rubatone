@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "post-save-fast-check",
+      "description": "Fast lint/type check after a source file is saved. Exits 0 if no linter is configured yet.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.(py|ts|tsx|js|jsx|mjs|cjs)$",
+      "timeout": 5,
+      "action": {
+        "type": "command",
+        "command": "if [ -f pyproject.toml ] && command -v ruff >/dev/null 2>&1; then ruff check --quiet . || exit 1; fi; if [ -f tsconfig.json ] && [ -x node_modules/.bin/tsc ]; then node_modules/.bin/tsc --noEmit || exit 1; fi; exit 0"
+      }
+    }
+  ]
+}

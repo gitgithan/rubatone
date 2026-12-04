@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "stop-wave-audit",
+      "description": "Before finishing a turn, check whether the lessons ledger needs an update.",
+      "trigger": "Stop",
+      "action": {
+        "type": "agent",
+        "prompt": "If you changed any source or test files in this turn, check .kiro/steering/lessons-learned.md before finishing: (1) If anything surprised you or a test failed, append a new L-xx row now. (2) If an existing L-xx rule prevented an error, update its Applied In, Helped, and Evidence columns. If no source files changed, or nothing applies, finish without editing."
+      }
+    }
+  ]
+}
