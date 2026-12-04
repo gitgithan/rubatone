@@ -5,11 +5,12 @@ Every defect found while building Rubatone: who or what found it, how, and where
 ## Summary
 | Found by | Bugs | Fixed | Mitigated | Open |
 |---|---|---|---|---|
-| Kiro `contract-auditor` (wave 1 review) | 18 | 7 | 2 | 9 |
-| Kiro `pbt-verifier` (fingering properties) | 4 + 1 config | 1 config | 2 | 3 (fix in progress) |
+| Kiro `contract-auditor` (wave 1 review) | 18 | 11 | 2 | 5 |
+| Kiro `pbt-verifier` (fingering properties) | 4 + 1 config | 4 + 1 config (fixed by Kiro) | | |
 | Property tests (fast-check, hypothesis) | 5 | 5 | | |
 | Live service tests | 2 | 2 | | |
-| User testing | 3 | 2 | | 1 (via pbt-verifier) |
+| Kiro `contract-auditor` (wave 2 review) | 14 | | | 14 (Kiro fixing the top 6) |
+| User testing | 4 | 3 | | 1 (finger spans: Kiro fixing) |
 
 ## Found by Kiro agents
 | ID | Bug | How Kiro found it | Status | Evidence |
@@ -54,3 +55,8 @@ Every defect found while building Rubatone: who or what found it, how, and where
 | "Lower notes get higher fingers on the right hand" | Partly the left hand's correct mirror fingering; partly real engine defects | Real defects confirmed by Kiro as P1 and P3 |
 | Fingering changed between layers, so learning did not transfer | Fingering was computed per layer | Fixed: computed once on the full score (R9.4) |
 | "Moonlight bar 4, left-hand octave fingered 3-5: impossible" | Span model is linear in finger distance (`natural = REACH × fingers apart / 4`), so 2-5 or 3-5 is allowed to reach most of an octave; outer-finger span is only a soft cost | Open: handed to Kiro (bugfix spec `fingering-finger-span`) |
+
+## Kiro fixes merged
+- **Fingering engine (P1-P4)**: Kiro's own failing properties, then Kiro's fix: a finger-skip cost, five-finger windows searched as one unit, a same-finger octave counted as a shift, and extra chord notes fingered and flagged. 86 tests passed after the fix, with no test changed.
+- **Bar repair (F6, F7, F10, F17 from Kiro's wave 1 review)**: Kiro wrote a bugfix spec and 13 new property tests (83 to 96 tests), then the fix: exact unique fits only, under-full bars repaired, pickup bars, triplet values.
+- **Wave 2 review**: Kiro's report is in [`docs/reviews/wave2-contract-auditor.md`](reviews/wave2-contract-auditor.md). Its top risk is licence and credit for the samples and Moonlight (CC BY / CC BY-SA).
