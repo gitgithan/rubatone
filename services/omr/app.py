@@ -1,6 +1,7 @@
 """Rubatone OMR service on Modal: PDF in, one MusicXML per page out (homr)."""
 
 
+import os
 import subprocess
 import tempfile
 import time
@@ -14,12 +15,22 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 app = modal.App("rubatone-omr")
 
-image = (
+PAGES = str(Path(__file__).parent / "pages.py")
+# Three images, so each container loads only what it needs:
+# light: the web endpoint and job coordinators (they only validate, spawn and wait);
+# render: PDF pages to PNG; reader: homr, with its model weights baked in so a fresh container does not
+# download them from GitHub before reading (`homr --init`).
+light = modal.Image.debian_slim(python_version="3.11").pip_install("fastapi[standard]", "python-multipart").add_local_file(PAGES, "/root/pages.py")
+render_image = modal.Image.debian_slim(python_version="3.11").pip_install("pymupdf").add_local_file(PAGES, "/root/pages.py")
+reader = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("libgl1", "libglib2.0-0")
-    .pip_install("homr", "pymupdf", "fastapi[standard]", "python-multipart")
-    .add_local_file(str(Path(__file__).parent / "pages.py"), "/root/pages.py")
+    .pip_install("homr[cpu]==0.7.1")  # pinned: 0.7 moved onnxruntime into the cpu extra
+    .run_commands("homr --init")
 )
+# Keep one reader always warm only when deployed with READER_WARM=1 (e.g. while recording a demo); otherwise readers
+# stay warm for 20 minutes after their last use, so only the first reading of a session starts cold.
+READER_WARM = int(os.environ.get("READER_WARM", "0"))
 
 # Stable error codes -> HTTP status. Mirrored in src/core/contracts.ts.
 ERRORS = {
@@ -45,7 +56,7 @@ def envelope(code: str, message: str, retryable: bool = False, details: dict | N
     return {"error": {"code": code, "message": message, "details": details or {}, "retryable": retryable}}
 
 
-@app.function(image=image, cpu=2, memory=4096, timeout=600)
+@app.function(image=reader, cpu=2, memory=4096, timeout=600, scaledown_window=1200, min_containers=READER_WARM)
 def read_page(png: bytes) -> str:
     """Run homr on one page image and return MusicXML text."""
     d = Path(tempfile.mkdtemp())
@@ -58,7 +69,7 @@ def read_page(png: bytes) -> str:
     return hits[0].read_text(encoding="utf-8", errors="replace")
 
 
-@app.function(image=image, cpu=1, memory=2048, timeout=120)
+@app.function(image=render_image, cpu=1, memory=2048, timeout=120, scaledown_window=1200)
 def render(pdf: bytes) -> list[bytes]:
     from pages import render_pages
 
@@ -109,7 +120,7 @@ def read_all(pngs: list[bytes], job: str | None = None) -> dict:
     }
 
 
-@app.function(image=image, timeout=900)
+@app.function(image=light, cpu=0.125, memory=256, timeout=900)
 def pipeline(pdf: bytes, job: str) -> dict:
     """Server-side job: returns the result, or an error envelope instead of raising."""
     try:
@@ -118,7 +129,7 @@ def pipeline(pdf: bytes, job: str) -> dict:
         return envelope(e.code, e.message, e.retryable)
 
 
-@app.function(image=image, timeout=900)
+@app.function(image=light, cpu=0.125, memory=256, timeout=900)
 def pipeline_images(pngs: list[bytes], job: str) -> dict:
     """Server-side job for selected line images (already validated)."""
     try:
@@ -133,7 +144,7 @@ class PipelineError(Exception):
         self.code, self.message, self.retryable = code, message, retryable
 
 
-@app.function(image=image, timeout=900)
+@app.function(image=light, cpu=0.125, memory=256, timeout=900, min_containers=1)  # always warm: about $5 a month
 @modal.asgi_app()
 def web():
     from fastapi import FastAPI, Request
@@ -186,6 +197,7 @@ def web():
         import datetime
         import uuid
 
+        t0 = time.time()
         # Daily caps. The client IP header is set by Modal's proxy  # UNVERIFIED header name
         day = datetime.date.today().isoformat()
         ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?"))
@@ -196,10 +208,14 @@ def web():
         await progress.put.aio(f"day:{day}", total + 1)
         await progress.put.aio(f"ip:{day}:{ip}", mine + 1)
 
+        t1 = time.time()
         job = uuid.uuid4().hex
         await progress.put.aio(job, {"pages": None, "done": 0})  # before spawn, so the job never overwrites newer progress
+        t2 = time.time()
         call = await fn.spawn.aio(payload, job)
+        t3 = time.time()
         await progress.put.aio(job + ":call", call.object_id)
+        print(f"timing submit: caps {t1 - t0:.2f}s job {t2 - t1:.2f}s spawn {t3 - t2:.2f}s total {time.time() - t0:.2f}s")
         return JSONResponse({"job": job, "status": "running"}, status_code=202)
 
     @api.post("/images")
@@ -220,12 +236,15 @@ def web():
             return fail("TOO_LARGE", f"The images are larger than {MAX_BYTES // 1_000_000} MB.")
         if not request.headers.get("content-type", "").startswith("multipart/form-data"):
             return fail("NOT_PNG", "Send the images as multipart/form-data, field \"image\".")
+        ta = time.time()
         form = await request.form()
         images = [await f.read() for f in form.getlist("image") if hasattr(f, "read")]
+        tb = time.time()
         try:
             validate_images(images)
         except UploadError as e:
             return fail(e.code, e.message)
+        print(f"timing images: form {tb - ta:.2f}s validate {time.time() - tb:.2f}s bytes {sum(map(len, images))}")
         return await start(request, pipeline_images, images)
 
     @api.get("/jobs/{job}")
