@@ -4,8 +4,8 @@ import { parseMusicXML } from "../../src/core/score";
 import { barReport, repairBars } from "../../src/core/bars";
 import { makeLayer } from "../../src/core/layers";
 
-describe("example: Ode to Joy (our arrangement)", () => {
-  const s = parseMusicXML(readFileSync("public/examples/ode_to_joy.musicxml", "utf8"));
+describe("fixture: Ode to Joy (our arrangement, no longer a demo piece)", () => {
+  const s = parseMusicXML(readFileSync("tests/fixtures/ode_to_joy.musicxml", "utf8"));
   it("has 16 bars of 4/4 that all add up, both hands, at 96 bpm", () => {
     expect(s.bars).toHaveLength(16);
     expect(barReport(repairBars(s))).toMatchObject({ needsReview: 0, repaired: 0 });
@@ -25,8 +25,8 @@ describe("example: Ode to Joy (our arrangement)", () => {
   });
 });
 
-describe("demo openings: Moonlight Sonata and Clair de Lune", () => {
-  for (const [file, bars, beats, beatType, fifths, notes] of [["moonlight_sonata_mvt1", 6, 2, 2, 4, 95], ["clair_de_lune", 5, 9, 8, -5, 46]] as const) {
+describe("demo openings: one piece per era", () => {
+  for (const [file, bars, beats, beatType, fifths, notes] of [["minuet_in_g", 8, 3, 4, 1, 49], ["moonlight_sonata_mvt1", 6, 2, 2, 4, 95], ["chopin_nocturne_op9_2", 4, 12, 8, -3, 124], ["clair_de_lune", 5, 9, 8, -5, 46]] as const) {
     it(`${file}: about 20 seconds, every bar adds up, both hands, key and metre as published`, () => {
       const s = parseMusicXML(readFileSync(`public/examples/${file}.musicxml`, "utf8"));
       expect(s.bars).toHaveLength(bars);

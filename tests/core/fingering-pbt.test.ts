@@ -80,7 +80,7 @@ describe("fingering PBT (T21)", () => {
     // Property (exhaustive over the bundled inputs): for each example piece, layer and hand size,
     // every note of the layer gets a finger from 1 to 5 in its own hand's result.
     // Demo pieces plus the machine-read fixtures (kept for their dense chords).
-    const files = ["public/examples/ode_to_joy", "public/examples/moonlight_sonata_mvt1", "public/examples/clair_de_lune",
+    const files = ["public/examples/minuet_in_g", "public/examples/moonlight_sonata_mvt1", "public/examples/chopin_nocturne_op9_2", "public/examples/clair_de_lune", "tests/fixtures/ode_to_joy",
       "tests/fixtures/bach_minuet_anh118", "tests/fixtures/burgmuller_arabesque_op100", "tests/fixtures/chopin_prelude_op28_4"];
     const missing: string[] = [];
     for (const f of files) {
@@ -198,7 +198,7 @@ function orderViolations(ns: Note[], res: Record<Hand, { fingers: Fs; flags: Arr
   return bad;
 }
 
-const pieceFiles = ["public/examples/ode_to_joy", "public/examples/moonlight_sonata_mvt1", "public/examples/clair_de_lune",
+const pieceFiles = ["public/examples/minuet_in_g", "public/examples/moonlight_sonata_mvt1", "public/examples/chopin_nocturne_op9_2", "public/examples/clair_de_lune", "tests/fixtures/ode_to_joy",
   "tests/fixtures/bach_minuet_anh118", "tests/fixtures/burgmuller_arabesque_op100", "tests/fixtures/chopin_prelude_op28_4"];
 function overPieces(check: (ns: Note[], res: ReturnType<typeof fingerScore>, size: HandSize, label: string) => string[]): string[] {
   const bad: string[] = [];

@@ -76,7 +76,7 @@ button.big { font-size: 1.05rem; padding: .75rem 1.3rem; }
 .note summary { cursor: pointer; color: var(--accent); }
 .note p { font-family: Georgia, serif; }
 @media (max-width: 720px) { .cols { grid-template-columns: 1fr; } nav { display: none; } }
-.pieces { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .8rem; margin: 1rem 0; }
+.pieces { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: .8rem; margin: 1rem 0; }
 .piece { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; text-align: left; padding: .9rem 1rem; border-radius: 12px; background: #fff; border: 1px solid var(--line); cursor: pointer; font-family: Georgia, serif; }
 .piece.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .piece span { color: var(--muted); font-size: .9rem; }
