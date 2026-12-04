@@ -145,7 +145,7 @@ flowchart LR
 3. **Bugfix specs before code.** Kiro writes current, expected and unchanged behaviour and the root cause, then fixes the code without weakening any test.
 4. **Hooks.** `post-save-fast-check` runs the fast tests on every save; `stop-wave-audit` makes the agent update the lessons ledger before it finishes.
 5. **The lessons ledger.** [`lessons-learned.md`](.kiro/steering/lessons-learned.md) is binding steering. Kiro added L-14 to L-22, and later runs record which lesson changed what they did.
-6. **MCP.** A Playwright server ([`.kiro/settings/mcp.json`](.kiro/settings/mcp.json)) lets Kiro open the running app, click through it and screenshot each screen.
+6. **MCP.** A Playwright server ([`.kiro/settings/mcp.json`](.kiro/settings/mcp.json)) lets Kiro open the running app, click through it and screenshot each screen. The checklist it follows is in [`.kiro/steering/visual-qa.md`](.kiro/steering/visual-qa.md), derived from the requirements and from user bug reports.
 
 ### 🐛 Bugs Kiro caught that would otherwise have shipped
 
