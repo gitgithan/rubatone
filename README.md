@@ -16,18 +16,58 @@ Learning a piece you love is blocked at every step:
 
 ## ✨ Features, and why you would use them
 
+The pain points group into four clusters, each with the feature that answers it:
+
+```mermaid
+flowchart LR
+  R(["😖 I want to learn a piece I love"])
+  R --> A["🔍 Getting my piece in"]
+  R --> B["🪄 Making it playable for me"]
+  R --> C["🎧 Hearing and practising it"]
+  R --> D["📈 Knowing how I'm doing"]
+  A --> A1["Only a PDF<br/>→ PDF upload with line selection"]
+  A --> A2["Wrong file uploaded<br/>→ Sheet-music guard"]
+  A --> A3["Same score every time<br/>→ Saved scores"]
+  B --> B1["Score too hard<br/>→ Four layers"]
+  B --> B2["Fingering changes per level<br/>→ Fingered once on the full score"]
+  B --> B3["Editions fit big hands<br/>→ Hand-sized fingering"]
+  B --> B4["Impossible passages found late<br/>→ Flags before you play"]
+  C --> C1["Not sure how it sounds<br/>→ Listen, click to jump"]
+  C --> C2["No piano<br/>→ Play on the keyboard"]
+  C --> C3["Laptop drops keys<br/>→ Keyboard check"]
+  D --> D1["Can't tell what is wrong<br/>→ Report"]
+  D --> D2["Want it on a music stand<br/>→ Export"]
+```
+
+### 🔍 Getting my piece in
+
 | Pain point | Feature | How it solves it |
 |---|---|---|
 | "I only have the PDF, and typing the notes in would take all evening" | **PDF upload with line selection.** The pages are shown; drag over the lines you want. Each line is read by optical music recognition in its own container, all at the same time. | A few lines read in about 14 s instead of minutes, and you only pay attention to the passage you are learning. |
 | "I uploaded the wrong file and waited for nothing" | **Sheet-music guard.** A staff-line detector checks every selection in the browser before upload, and again on the server. | Text, photos and lined paper are refused at once, with a reason, and nothing is sent. |
 | "I don't want to upload the same score every time" | **Saved scores.** Each reading, and your finger changes, are kept in your browser. | Reopening the same PDF and lines is instant, and the score never leaves your device again. |
+
+### 🪄 Making it playable for me
+
+| Pain point | Feature | How it solves it |
+|---|---|---|
 | "The full score is too hard, and arrangements are a different piece" | **Four layers of the same piece**: tune plus held bass (about Grade 1), tune plus bass line (Grade 2), up to three notes per hand (Grade 3+), full score. Notes outside the layer stay on the sheet in grey; the notes each layer adds are outlined and listed by bar. | You learn the real piece from day one, and each layer adds notes to what your hands already know, rather than replacing it. |
 | "When I move up a level, all my fingering changes" | **Fingering computed once on the full score.** | A note keeps its finger in every layer, so practice at layer 1 carries over to layer 4. |
 | "Editions are fingered for big hands" | **Hand measurement and hand-sized fingering.** Measure your span against a credit card and real-size keys on screen; compare small and large hands side by side. | The fingering never asks for a stretch your hand cannot make. Octave Climb shows it: a small hand plays every octave 1-5, a large hand switches to 1-4 where that is easier. |
 | "I find out a passage is impossible only after failing it ten times" | **Flags before you play.** Stretches beyond your reach, big hand shifts, thumbs on black keys and finger crossings are listed; click one to mark its bar on the sheet and the roll. Override any finger and the neighbours are recomputed. | You see the hard spots first and decide how to finger them. |
+
+### 🎧 Hearing and practising it
+
+| Pain point | Feature | How it solves it |
+|---|---|---|
 | "I don't know how it should sound slowly" | **Listen**, with a sampled concert grand. Change the layer or tempo while it plays; click anywhere on the sheet or the roll to jump there. | You hear exactly the version you are practising, at your speed, from the bar you are stuck on. |
 | "I have no piano" | **Play on the computer keyboard.** Falling notes in nine lanes, one per finger; held notes must be held; the sheet scrolls above; the other hand can play along. | Practise the fingering and rhythm anywhere you have a laptop. |
 | "My laptop drops keys and I think it was me" | **Keyboard check.** It records which key combinations your keyboard registers at once; the practice screen warns when a passage needs more, and the report says when a miss may be the keyboard. | Honest scoring: you are not blamed for your hardware, and you know which pieces your keyboard can handle. |
+
+### 📈 Knowing how I'm doing, and taking it with me
+
+| Pain point | Feature | How it solves it |
+|---|---|---|
 | "I can't tell what I'm doing wrong" | **Report.** Timing per bar (early, late, hurried, dragged), accuracy, and at most three suggestions. | One clear next step instead of a wall of numbers. |
 | "I want to practise on a real piano, or give it to my teacher" | **Export.** Print or save as PDF, or download MusicXML, of the exact version being practised: layer, bars, hands and fingering, with a title saying which. | The easier, fingered version leaves the app and goes onto a music stand or into MuseScore. |
 
