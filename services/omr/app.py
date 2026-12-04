@@ -27,6 +27,8 @@ reader = (
     .apt_install("libgl1", "libglib2.0-0")
     .pip_install("homr[cpu]==0.7.1")  # pinned: 0.7 moved onnxruntime into the cpu extra
     .run_commands("homr --init")
+    .pip_install("numpy", "pillow")  # for the staff check in pages.py (after homr, so its layer stays cached)
+    .add_local_file(PAGES, "/root/pages.py")
 )
 # Keep one reader always warm only when deployed with READER_WARM=1 (e.g. while recording a demo); otherwise readers
 # stay warm for 20 minutes after their last use, so only the first reading of a session starts cold.
@@ -46,6 +48,7 @@ ERRORS = {
     "NOT_PNG": 400,
     "TOO_MANY_IMAGES": 422,
     "IMAGE_TOO_SMALL": 422,
+    "NOT_SHEET_MUSIC": 422,
 }
 JOBS_PER_DAY = 200       # whole service; bounds Modal cost if the URL is abused
 JOBS_PER_IP_PER_DAY = 20
@@ -58,12 +61,19 @@ def envelope(code: str, message: str, retryable: bool = False, details: dict | N
 
 @app.function(image=reader, cpu=2, memory=4096, timeout=600, scaledown_window=1200, min_containers=READER_WARM)
 def read_page(png: bytes) -> str:
-    """Run homr on one page image and return MusicXML text."""
+    """Run homr on one page image and return MusicXML text, or "" when the image has no five-line staves."""
+    from pages import staves_in_png
+
+    if staves_in_png(png) == 0:
+        print("read_page: no staves, skipped homr")
+        return ""
     d = Path(tempfile.mkdtemp())
     img = d / "page.png"
     img.write_bytes(png)
     r = subprocess.run(["homr", str(img)], capture_output=True, text=True, timeout=540, cwd=d)
     hits = sorted(d.rglob("*.musicxml"))
+    if not hits and "No noteheads or clefs found" in r.stdout + r.stderr:
+        return ""  # homr's own verdict: not sheet music (second line of the staff guard)
     if not hits:
         raise RuntimeError(f"homr wrote no MusicXML (exit {r.returncode}): {(r.stdout + r.stderr)[-400:]}")
     return hits[0].read_text(encoding="utf-8", errors="replace")
@@ -97,10 +107,10 @@ def run_pipeline(pdf: bytes, job: str | None = None) -> dict:
     except Exception as e:
         print(f"render failed: {e!r}")  # server log only
         raise PipelineError("RENDER_FAILED", "The PDF could not be turned into page images.")
-    return read_all(pngs, job)
+    return read_all(pngs, job, selections=False)
 
 
-def read_all(pngs: list[bytes], job: str | None = None) -> dict:
+def read_all(pngs: list[bytes], job: str | None = None, selections: bool = True) -> dict:
     """Read every image in its own container, in parallel. Results keep the order of `pngs`."""
     t0 = time.time()
     if job:
@@ -114,6 +124,12 @@ def read_all(pngs: list[bytes], job: str | None = None) -> dict:
     except Exception as e:
         print(f"read_page failed: {e!r}")  # server log only; never sent to clients
         raise PipelineError("OMR_FAILED", "Could not read the score. Try a cleaner scan, or an example piece.", True)
+    from pages import UploadError, keep_readings
+
+    try:
+        xmls = keep_readings(xmls, selections)
+    except UploadError as e:
+        raise PipelineError(e.code, e.message)
     return {
         "pages": [{"page": i + 1, "musicxml": x} for i, x in enumerate(xmls)],
         "seconds": round(time.time() - t0, 1),

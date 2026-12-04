@@ -129,3 +129,76 @@ def render_pages(pdf: bytes, dpi: int = 300, max_pages: int = MAX_PAGES) -> list
             except Exception as e:
                 raise NotPdf("A page of the PDF could not be drawn.") from e
         return out
+
+
+# --- Is this printed sheet music? Mirrors src/core/staves (findStaves); keep the two in step. ---
+
+class NotSheetMusic(UploadError):
+    code = "NOT_SHEET_MUSIC"
+
+
+def find_staves(dark: list[float], dpi: int = 300, min_frac: float = 0.4) -> int:
+    """Count five-line staves from the dark fraction of each pixel row (see src/core/staves)."""
+    lines: list[float] = []
+    strength: list[float] = []
+    y = 0
+    while y < len(dark):
+        if dark[y] < min_frac:
+            y += 1
+            continue
+        end = y
+        while end + 1 < len(dark) and dark[end + 1] >= min_frac:
+            end += 1
+        if end - y + 1 <= max(2, 6 * dpi / 300):  # thin runs only: a black box is not a staff line
+            lines.append((y + end) / 2)
+            strength.append(max(dark[y : end + 1]))
+        y = end + 1
+    min_s, max_s = 8 * dpi / 300, 45 * dpi / 300
+    staves, i = 0, 0
+    while i + 4 < len(lines):
+        g = [lines[i + k] - lines[i + k - 1] for k in range(1, 5)]
+        sg = sorted(g)
+        s = (sg[1] + sg[2]) / 2
+        even = min_s <= s <= max_s and all(0.75 * s <= x <= 1.25 * s for x in g)
+        weakest = min(strength[i : i + 5])  # a fainter neighbour (a beam, a ledger line) does not count against a staff
+        apart_before = i == 0 or lines[i] - lines[i - 1] > 1.6 * s or strength[i - 1] < 0.8 * weakest
+        apart_after = i + 5 >= len(lines) or lines[i + 5] - lines[i + 4] > 1.6 * s or strength[i + 5] < 0.8 * weakest
+        if even and apart_before and apart_after:
+            staves += 1
+            i += 5
+        else:
+            i += 1
+    return staves
+
+
+def staves_in_png(png: bytes, dpi: int | None = None) -> int:
+    """Staves in a PNG image (needs numpy and Pillow, present in the reader image).
+
+    Pages and line crops are a full page wide, so without a dpi it is estimated from the width (A4 is 8.27 in).
+    """
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    g = np.asarray(Image.open(io.BytesIO(png)).convert("L"), dtype=np.uint8)
+    dpi = dpi or min(600, max(72, round(g.shape[1] / 8.27)))
+    return find_staves((g < 160).mean(axis=1).tolist(), dpi)
+
+
+def keep_readings(xmls: list[str], selections: bool) -> list[str]:
+    """Decide what a reading returns. An empty string means the image had no staves (skipped before homr).
+
+    Selected lines: every selection must be music, else NotSheetMusic names the first bad one.
+    Whole PDF: pages without music (a title page, notes) are dropped; at least one page must be music.
+    """
+    music = ["<note" in x for x in xmls]
+    if selections:
+        bad = [i + 1 for i, ok in enumerate(music) if not ok]
+        if bad:
+            raise NotSheetMusic(f"Selection {bad[0]} does not look like printed sheet music: no five-line staff or notes were found. Select whole lines of music.")
+        return xmls
+    kept = [x for x, ok in zip(xmls, music) if ok]
+    if not kept:
+        raise NotSheetMusic("This PDF does not look like printed sheet music: no page has five-line staves with notes. Try a different file, or an example piece.")
+    return kept

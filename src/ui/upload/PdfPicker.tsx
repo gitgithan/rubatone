@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as pdfjs from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { bandFromDrag, minBandFraction, normalizeBands, MAX_BANDS, READ_DPI, type Band } from "../../core/crop";
+import { findStaves, rowDarkness } from "../../core/staves";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 type Doc = Awaited<ReturnType<typeof pdfjs.getDocument>["promise"]>;
@@ -16,9 +17,29 @@ async function renderTo(doc: Doc, n: number, width: number, canvas: HTMLCanvasEl
   return page.getViewport({ scale: 1 }).height;
 }
 
-/** Crop each band from its page rendered at READ_DPI, as PNG blobs in reading order. */
-async function cropBands(doc: Doc, bands: Band[]): Promise<Blob[]> {
-  const out: Blob[] = [];
+/** Five-line staves on a canvas drawn at `dpi` (R12 guard: is this sheet music?). */
+function stavesOn(c: HTMLCanvasElement, dpi: number): number {
+  return findStaves(rowDarkness(c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data, c.width, c.height), dpi);
+}
+
+/** Pages (1-based) of the first `pages` that have at least one staff, checked at a low resolution. */
+async function musicPages(doc: Doc, pages: number): Promise<number[]> {
+  const out: number[] = [];
+  for (let n = 1; n <= pages; n++) {
+    const page = await doc.getPage(n);
+    const vp = page.getViewport({ scale: 150 / 72 });
+    const c = document.createElement("canvas");
+    c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const ctx = c.getContext("2d")!; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvas: c, canvasContext: ctx, viewport: vp }).promise;
+    if (stavesOn(c, 150) > 0) out.push(n);
+  }
+  return out;
+}
+
+/** Crop each band from its page rendered at READ_DPI, as PNG blobs in reading order, with the staves found in each. */
+async function cropBands(doc: Doc, bands: Band[]): Promise<{ images: Blob[]; staves: number[] }> {
+  const out: Blob[] = [], staves: number[] = [];
   for (const b of bands) {
     const page = await doc.getPage(b.page);
     const base = page.getViewport({ scale: 1 });
@@ -33,9 +54,10 @@ async function cropBands(doc: Doc, bands: Band[]): Promise<Blob[]> {
     const crop = document.createElement("canvas");
     crop.width = full.width; crop.height = h;
     crop.getContext("2d")!.drawImage(full, 0, y, full.width, h, 0, 0, full.width, h);
+    staves.push(stavesOn(crop, scale * 72));
     out.push(await new Promise<Blob>((res, rej) => crop.toBlob((x) => (x ? res(x) : rej(new Error("Could not make an image of the selection."))), "image/png")));
   }
-  return out;
+  return { images: out, staves };
 }
 
 /**
@@ -84,8 +106,29 @@ export function PdfPicker({ file, onImages, onWholePdf, onCancel }: {
 
   const read = async () => {
     if (!doc || ordered.length === 0) return;
-    setBusy(true);
-    try { onImages(await cropBands(doc, ordered), ordered); } catch (e) { setErr(String(e)); setBusy(false); }
+    setBusy(true); setErr(null);
+    try {
+      const { images, staves } = await cropBands(doc, ordered);
+      // Guard: never upload a selection that has no five-line staff (text, a photo, a blank margin).
+      const bad = staves.flatMap((k, i) => (k === 0 ? [i + 1] : []));
+      if (bad.length) {
+        setErr(`Selection${bad.length > 1 ? "s" : ""} ${bad.join(", ")} ${bad.length > 1 ? "do" : "does"} not look like sheet music: no five-line staff was found. Drag over whole lines of music, including all five lines of each staff. Nothing was uploaded.`);
+        setBusy(false); return;
+      }
+      onImages(images, ordered);
+    } catch (e) { setErr(String(e)); setBusy(false); }
+  };
+  const readWhole = async () => {
+    if (!doc) return;
+    setBusy(true); setErr(null);
+    try {
+      const ok = await musicPages(doc, pages);
+      if (ok.length === 0) {
+        setErr("This PDF does not look like printed sheet music: no page has five-line staves. Nothing was uploaded. Try another file, or an example piece.");
+        setBusy(false); return;
+      }
+      onWholePdf();
+    } catch (e) { setErr(String(e)); setBusy(false); }
   };
 
   return (
@@ -133,7 +176,7 @@ export function PdfPicker({ file, onImages, onWholePdf, onCancel }: {
         <button onClick={() => setBands((bs) => bs.filter((b) => b.page !== page))} disabled={onPage.length === 0}>Clear page {page}</button>
         <span className="muted">{ordered.length} of {MAX_BANDS} selections</span>
         <span className="grow" />
-        <button onClick={onWholePdf} disabled={busy}>Read the whole PDF (slower)</button>
+        <button onClick={() => void readWhole()} disabled={busy || !doc}>Read the whole PDF (slower)</button>
         <button className="primary" onClick={() => void read()} disabled={busy || ordered.length === 0}>{busy ? "Preparing…" : `Read ${ordered.length || ""} selection${ordered.length === 1 ? "" : "s"} →`}</button>
       </div>
     </div>

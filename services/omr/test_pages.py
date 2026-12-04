@@ -142,3 +142,54 @@ def test_image_count_is_capped():
 def test_no_images_is_rejected():
     with pytest.raises(NotPng):
         validate_images([])
+
+
+# --- sheet music guard (mirrors tests/core/staves.test.ts) ---
+from pages import find_staves  # noqa: E402
+
+
+def _page(height, lines, noise=()):
+    d = list(noise)[:height] + [0.0] * max(0, height - len(noise))
+    for y, thick, frac in lines:
+        for t in range(thick):
+            if y + t < height:
+                d[y + t] = frac
+    return d
+
+
+@settings(max_examples=150, derandomize=True)
+@given(st.integers(1, 5), st.integers(14, 30), st.integers(1, 3), st.lists(st.floats(0, 0.3), max_size=300))
+def test_property_staves_counted_exactly(k, space, thick, noise):
+    lines = [(100 + s * space * 9 + l * space, thick, 0.75) for s in range(k) for l in range(5)]
+    assert find_staves(_page(2400, lines, noise)) == k
+
+
+@settings(max_examples=80, derandomize=True)
+@given(st.integers(12, 40), st.integers(14, 30))
+def test_property_lined_paper_is_not_music(n, space):
+    lines = [(50 + i * space, 2, 0.9) for i in range(n)]
+    assert find_staves(_page(100 + n * space, lines)) == 0
+
+
+@settings(max_examples=150, derandomize=True)
+@given(st.lists(st.floats(0, 0.39), min_size=50, max_size=600))
+def test_property_text_has_no_staves(rows):
+    assert find_staves(rows) == 0
+
+
+from pages import NotSheetMusic, keep_readings  # noqa: E402
+
+xml_strategy = st.one_of(st.just(""), st.just("<score-partwise/>"), st.just("<score-partwise><note/></score-partwise>"))
+
+
+@settings(max_examples=200, derandomize=True)
+@given(st.lists(xml_strategy, min_size=1, max_size=12), st.booleans())
+def test_property_keep_readings(xmls, selections):
+    music = ["<note" in x for x in xmls]
+    if selections and not all(music) or not selections and not any(music):
+        with pytest.raises(NotSheetMusic):
+            keep_readings(xmls, selections)
+        return
+    out = keep_readings(xmls, selections)
+    assert all("<note" in x for x in out)
+    assert len(out) == (len(xmls) if selections else sum(music))
