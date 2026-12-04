@@ -2,6 +2,8 @@
 
 > Learn a piano piece on the computer keyboard you already have, with fingering that fits your hand and notes added layer by layer.
 
+**Try it:** https://rubatone.pages.dev
+
 ## What it does
 
 1. **Read a score.** Pick one of four demo pieces, one per era, or upload a printed PDF. The app shows the pages; you drag over the lines you want, and each line is read by optical music recognition ([homr](https://github.com/liebharc/homr)) in parallel on [Modal](https://modal.com).
@@ -27,6 +29,8 @@ npm run dev          # http://localhost:5173
 npm test             # vitest + fast-check property tests
 npm run typecheck
 ```
+
+Deploy the app: `npm run build && npx wrangler pages deploy dist --project-name rubatone`.
 
 The app uses the deployed score-reading service by default. To use your own, deploy it and point the app at it:
 
