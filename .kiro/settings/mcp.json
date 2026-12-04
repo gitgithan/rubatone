@@ -2,7 +2,7 @@
   "mcpServers": {
     "playwright": {
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@latest", "--headless"]
+      "args": ["-y", "@playwright/mcp@latest", "--headless", "--browser", "chromium", "--output-dir", "docs/showcase/qa", "--viewport-size", "1400,1000"]
     }
   }
 }
