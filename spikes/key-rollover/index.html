@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Key rollover and timing test</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+  .keys span { display: inline-block; min-width: 2.2rem; padding: .4rem; margin: .15rem; border: 1px solid #888; border-radius: 6px; text-align: center; }
+  .keys span.down { background: #4e79a7; color: #fff; }
+  pre { background: #f4f4f4; padding: .6rem; }
+</style>
+<h2>Key rollover and timing test</h2>
+<p>Goal: find how many keys your keyboard registers at once, and how steady the key-press timing is.
+Hold as many of <b>A S D F V</b> (left hand) and <b>N J K L ;</b> (right hand) as you can, together.
+Then tap <b>J</b> in time with a steady beat for 20 taps.</p>
+<div class="keys" id="keys"></div>
+<p>Keys down now: <b id="now">0</b> &nbsp; Most at once: <b id="max">0</b></p>
+<p>Taps on J: <b id="taps">0</b> &nbsp; Mean gap: <b id="mean">-</b> ms &nbsp; Gap spread (std dev): <b id="sd">-</b> ms</p>
+<p>Keys missed while others were held (a key you pressed that never fired): look at the "Most at once" number against how many you actually held.</p>
+<pre id="log"></pre>
+<script>
+const KEYS = ["a","s","d","f","v","n","j","k","l",";"];
+const down = new Set(); let max = 0; const taps = [];
+const box = document.getElementById("keys");
+KEYS.forEach(k => { const s = document.createElement("span"); s.id = "k" + k.charCodeAt(0); s.textContent = k.toUpperCase(); box.appendChild(s); });
+const $ = id => document.getElementById(id);
+function paint() {
+  KEYS.forEach(k => $("k" + k.charCodeAt(0)).classList.toggle("down", down.has(k)));
+  $("now").textContent = down.size; max = Math.max(max, down.size); $("max").textContent = max;
+}
+addEventListener("keydown", e => {
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (KEYS.includes(k)) {
+    down.add(k); paint(); e.preventDefault();
+    if (k === "j") {
+      taps.push(e.timeStamp);
+      $("taps").textContent = taps.length;
+      if (taps.length > 2) {
+        const gaps = taps.slice(1).map((t, i) => t - taps[i]);
+        const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+        const sd = Math.sqrt(gaps.reduce((a, g) => a + (g - mean) ** 2, 0) / gaps.length);
+        $("mean").textContent = mean.toFixed(1); $("sd").textContent = sd.toFixed(1);
+      }
+    }
+  }
+});
+addEventListener("keyup", e => { down.delete(e.key.toLowerCase()); paint(); });
+addEventListener("blur", () => { down.clear(); paint(); });
+$("log").textContent = "Browser: " + navigator.userAgent + "\nTimer resolution note: event.timeStamp is a high-resolution clock.";
+</script>

@@ -1,0 +1,33 @@
+# Rubatone: Tasks (draft 1)
+
+Each task names its requirement and the directory it owns, so parallel tasks never edit the same files. Riskiest work comes first. Mark a task done only after its tests pass.
+
+## Wave 0: derisk (done)
+- [x] OMR accuracy on seven pieces and a damaged copy (Modal). `spikes/omr-bench`
+- [x] OMR speed and memory on a 2-core machine (Codespace). `spikes/omr-bench/codespace_latency2.sh`
+- [ ] Keyboard rollover and timing test, run by the user. `spikes/key-rollover`
+
+## Wave 1: pure core (parallel, one worktree each)
+- [ ] T1 Score model and MusicXML parser (R1.1). `src/core/score`. Round-trip property test, run on the homr outputs.
+- [ ] T2 Bar check and repair (R1.2). `src/core/bars`. Idempotence and "repaired bars add up" properties. Depends on T1 types only.
+- [ ] T3 Layers (R2). `src/core/layers`. Subset and bar-length properties.
+- [ ] T4 Fingering search and difficulty flags (R4.1 to R4.4). `src/core/fingering`. Properties listed in the design.
+- [ ] T5 OMR service on Modal (R1.1, R1.4). `services/omr`. Returns MusicXML per page; reports progress.
+
+Handoff after Wave 1: tests pass, a report per task, and the user reviews before anything is pushed.
+
+## Wave 2: product surfaces (after Wave 1 merges)
+- [ ] T6 Score view, playback, current-note highlight (R3). `src/ui/score`.
+- [ ] T7 Fingering preview and flags on score and keyboard, override and recompute (R4). `src/ui/fingering`.
+- [ ] T8 Keyboard rhythm game with timing windows (R5). `src/ui/game`, `src/core/judge`. Uses the rollover result.
+- [ ] T9 Run report with at most three suggestions (R6). `src/core/report`, `src/ui/report`.
+- [ ] T10 Upload flow and bar correction screen (R1.3). `src/ui/import`.
+
+## Wave 3: ship
+- [ ] T11 Precompute example pieces for the level ladder and add attribution (R1.5, R8.2). `public/examples`.
+- [ ] T12 Deploy: Cloudflare Pages for the site, Modal for the OMR service (R8.1).
+- [ ] T13 Polish pass: layout, empty states, errors, keyboard hints. Review in a browser with the user.
+- [ ] T14 README with run instructions, license check, submission audit.
+
+## Stretch (only if ahead)
+- [ ] T15 Recording upload and transcription compared with the Score (R7). Test first on audio synthesized from the MIDI files.

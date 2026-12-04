@@ -93,6 +93,25 @@ def compare(pred_xml: str, midi_bytes: bytes) -> dict:
     }
 
 
+def bar_validity(xml: str) -> dict:
+    """Share of bars whose written length equals the time signature. Needs no ground truth."""
+    d = Path(tempfile.mkdtemp())
+    (d / "p.musicxml").write_text(xml, encoding="utf-8")
+    from music21 import converter, stream
+
+    s = converter.parse(str(d / "p.musicxml"))
+    ok = bad = 0
+    for part in s.parts:
+        for i, m in enumerate(part.getElementsByClass(stream.Measure)):
+            full = m.barDuration.quarterLength
+            got = m.highestTime
+            if abs(got - full) < 1e-6 or (i == 0 and got < full):  # allow a pickup bar
+                ok += 1
+            else:
+                bad += 1
+    return {"bars_ok": ok, "bars_bad": bad, "bar_ok_ratio": round(ok / max(ok + bad, 1), 3)}
+
+
 def run_tool(cmd: list[str], img_path: Path, find_xml) -> tuple[str, str]:
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=900, cwd=img_path.parent)
     log = (r.stdout + r.stderr)[-1500:]
@@ -105,7 +124,7 @@ def _first(d: Path, pattern: str):
     return hits[0] if hits else None
 
 
-def bench(tool: str, pdf: bytes, midi: bytes, variant: str) -> dict:
+def bench(tool: str, pdf: bytes, midi: bytes, variant: str, piece: str = "") -> dict:
     import time
 
     d = Path(tempfile.mkdtemp())
@@ -116,10 +135,11 @@ def bench(tool: str, pdf: bytes, midi: bytes, variant: str) -> dict:
         xml, log = run_tool(["oemer", str(img), "-o", str(d / "out")], img, lambda p: _first(p, "*.musicxml"))
     else:
         xml, log = run_tool(["homr", str(img)], img, lambda p: _first(p, "*.musicxml"))
-    res = {"tool": tool, "variant": variant, "seconds": round(time.time() - t0, 1), "xml_chars": len(xml), "log_tail": log[-500:]}
+    res = {"piece": piece, "tool": tool, "variant": variant, "seconds": round(time.time() - t0, 1), "xml_chars": len(xml), "log_tail": log[-500:]}
     if xml:
         try:
             res.update(compare(xml, midi))
+            res.update(bar_validity(xml))
         except Exception as e:  # report parse failures instead of hiding them
             res["compare_error"] = repr(e)
     res["_xml"] = xml
@@ -132,28 +152,32 @@ def run_oemer(pdf: bytes, midi: bytes, variant: str) -> dict:
 
 
 @app.function(image=IMG_HOMR, timeout=1500, cpu=4, memory=8192)
-def run_homr(pdf: bytes, midi: bytes, variant: str) -> dict:
-    return bench("homr", pdf, midi, variant)
+def run_homr(pdf: bytes, midi: bytes, variant: str, piece: str = "") -> dict:
+    return bench("homr", pdf, midi, variant, piece)
 
 
 @app.local_entrypoint()
 def main():
     here = Path(__file__).parent
-    pdf = (here / "data/chopin_nocturne_op9_n2-a4.pdf").read_bytes()
-    midi = (here / "data/chopin_nocturne_op9_n2.mid").read_bytes()
+    meta = json.loads((here / "data/pieces.json").read_text())
     out = here / "data/out"
     out.mkdir(exist_ok=True)
-    calls = [(n, f, v) for n, f in (("oemer", run_oemer), ("homr", run_homr)) for v in ("clean", "degraded")]
-    handles = [(n, v, f.spawn(pdf, midi, v)) for n, f, v in calls]
+    handles = []
+    for key in meta:
+        pdf = (here / f"data/{key}.pdf").read_bytes()
+        midi = (here / f"data/{key}.mid").read_bytes()
+        for v in ("clean", "degraded"):
+            handles.append((key, v, run_homr.spawn(pdf, midi, v, key)))
     summary = []
-    for name, v, h in handles:
+    for key, v, h in handles:
         try:
             res = h.get()
         except Exception as e:
-            res = {"tool": name, "variant": v, "error": repr(e)[:800]}
+            res = {"piece": key, "variant": v, "error": repr(e)[:600]}
         xml = res.pop("_xml", "")
         if xml:
-            (out / f"{res['tool']}-{v}.musicxml").write_text(xml, encoding="utf-8")
+            (out / f"{key}-{v}.musicxml").write_text(xml, encoding="utf-8")
         summary.append(res)
-        print(json.dumps(res, indent=1)[:1800])
-    (out / "summary.json").write_text(json.dumps(summary, indent=1))
+    (out / "summary2.json").write_text(json.dumps(summary, indent=1))
+    for r in summary:
+        print(r.get("piece"), r.get("variant"), "sec", r.get("seconds"), "pitchF1", (r.get("pitch_only") or {}).get("f1"), "bar_ok", r.get("bar_ok_ratio"), r.get("error", ""))
