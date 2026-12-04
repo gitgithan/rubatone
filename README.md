@@ -52,7 +52,7 @@ Learning a piece you love is blocked at every step:
 
 Everything except reading a PDF runs in your browser. Uploaded images are read and then deleted; finished readings and your finger changes are saved only in your browser.
 
-### 👻 Built with Kiro
+## 👻 Built with Kiro
 
 Kiro was not only an autocomplete here. It worked as the project's **reviewer, debugger, test writer and fixer**, in a loop that turns a suspicion into a failing property test, a bugfix spec, a fix, and a lesson every later run must obey.
 
