@@ -21,7 +21,7 @@ Rubatone helps piano learners get a piece into their hands faster. It reads a PD
 2. When a bar's note durations do not add up to the time signature, the system shall repair the bar when a single most likely fix exists, and otherwise mark the bar as needing review.
 3. When the user opens a bar marked for review, the system shall let the user correct pitches and durations and shall replay the corrected bar.
 4. If the PDF cannot be read, then the system shall say so and offer the bundled example pieces.
-5. The system shall include three well-known example pieces, each an opening of about 20 seconds, at three levels (easy: Ode to Joy in our Grade 1-3 arrangement; middle: Beethoven, Moonlight Sonata, 1st movement, bars 1-6; harder: Debussy, Clair de Lune, bars 1-5), each with its source and license shown.
+5. The system shall include four well-known example pieces, one per era, each an opening of about 20 seconds, from easy to harder (Baroque, easy: Minuet in G, BWV Anh. 114, bars 1-8; Classical, middle: Beethoven, Moonlight Sonata, 1st movement, bars 1-6; Romantic, middle-harder: Chopin, Nocturne Op. 9 No. 2, bars 1-4; 20th century, harder: Debussy, Clair de Lune, bars 1-5), each with its source and license shown.
 
 ### R2 Layers (fewer notes)
 1. The system shall offer layers of every Score, from fewest to most notes.

@@ -78,9 +78,16 @@ export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASK
     for (const v of parts) o.push(`<note${visible ? "" : ' print-object="no"'}><rest/><duration>${Math.round(v.ticks)}</duration><voice>${voice}</voice>${valueXml(v)}<staff>${staff}</staff></note>`);
   };
   o.push(`<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name></part-name></score-part></part-list><part id="P1">`);
-  // Clef per staff from its range: a left hand playing above middle C reads better in treble clef.
-  const median = (h: "L" | "R") => { const m = score.notes.filter((n) => n.hand === h).map((n) => n.midi).sort((a, b) => a - b); return m.length ? m[m.length >> 1]! : h === "R" ? 72 : 48; };
-  const clef = (h: "L" | "R") => (median(h) >= 57 ? "<sign>G</sign><line>2</line>" : "<sign>F</sign><line>4</line>");
+  // Clef per staff: the one that puts the hand's notes least far outside the staff (fewest ledger lines).
+  // Treble staff spans D4-G5 (62-79) with a step of margin, bass F2-C4 (41-60).
+  const outside = (h: "L" | "R", lo: number, hi: number) => score.notes.filter((n) => n.hand === h).reduce((a, n) => a + Math.max(0, lo - n.midi, n.midi - hi), 0);
+  const clef = (h: "L" | "R") => {
+    if (!score.notes.some((n) => n.hand === h)) return h === "R" ? "<sign>G</sign><line>2</line>" : "<sign>F</sign><line>4</line>";
+    // Keep the hand's usual clef unless the other one needs less than half the ledger distance.
+    const t = outside(h, 62, 79), b = outside(h, 41, 60);
+    const treble = h === "R" ? !(b * 2 < t) : t * 2 < b;
+    return treble ? "<sign>G</sign><line>2</line>" : "<sign>F</sign><line>4</line>";
+  };
   score.bars.forEach((bar, bi) => {
     // A bar ends where the next one starts (machine-read bars can be short), so windows never overlap.
     const next = score.bars[bi + 1];
