@@ -115,7 +115,7 @@ flowchart LR
 | The fingering search skipped fingers, drifted out of hand position, and left chord notes unfingered | `pbt-verifier` wrote properties P1-P4 and predicted all four counterexamples before running them | Fingering no teacher would accept |
 | An octave fingered 3-5 (reported by the user) | Properties P5-P7 failed on the old span model | Impossible stretches on Moonlight bar 4 |
 | One Space press could score two thumb notes | A failing property from the wave 2 audit | Inflated scores |
-| The CC BY sample credits and the CC BY-SA Moonlight excerpt were not credited in the app | Licence audit (wave 2) | A disqualification risk for the hackathon |
+| The CC BY sample credits and the CC BY-SA Moonlight excerpt were not credited in the app (now a footer on every page) | Licence audit (wave 2) | A disqualification risk for the hackathon |
 | The sheet-music guard refused real music: beams on staff lines, short last systems, scans skewed by 0.1° | A fixture shared by the TypeScript and Python tests, and properties in both | Real scores rejected as "not sheet music" |
 | Unmarked triplets squeezed onto the last beat | A property over bars that overrun by exactly 3/2 | Machine-read pieces that sound wrong |
 
@@ -239,7 +239,7 @@ The homr and Audiveris comparison, and why only homr is used: [`docs/omr-compari
 
 ## 💻 Run it locally
 
-Needs Node 20 or later. The app uses the deployed score-reading service, so nothing else is needed to try uploads.
+Needs Node 20 or later (tested on Node 24). The app uses the deployed score-reading service, so nothing else is needed to try uploads.
 
 ```bash
 npm install
@@ -270,7 +270,8 @@ The first deploy to a new account needs the project created first: `npx wrangler
 Needs Python 3.11 or later and a Modal account.
 
 ```bash
-pip install modal && modal token new          # once
+pip install modal pytest hypothesis pymupdf   # modal deploys; the rest run the service tests
+modal token new                              # once
 npm run deploy:omr                           # modal deploy services/omr/app.py
 READER_WARM=1 modal deploy services/omr/app.py   # optional: keep one reader warm (about $0.13 an hour; redeploy without it afterwards)
 echo "VITE_OMR_URL=https://<your-workspace>--rubatone-omr-web.modal.run" > .env.local
@@ -284,7 +285,7 @@ The service accepts uploads only from `localhost` and `*.rubatone.pages.dev`. If
 ```
 src/core/      pure domain logic, no I/O: score parser, bar repair, layers, fingering, judge, report, notation, crop, staff detection, key combinations
 src/io/        browser I/O: audio sampler, OMR client, example pieces, saved scores (IndexedDB)
-src/ui/        React screens: practice, game, report, hand size, keyboard check, PDF picker, credits
+src/ui/        React screens: practice, game, report, hand size, keyboard check, PDF picker
 services/omr/  Modal service: PDF or line images in, MusicXML out (FastAPI + homr)
 tests/         unit and property tests; tests/fixtures holds machine-read scores, non-music PDFs and the shared staff-detector cases
 public/        demo pieces and piano samples, with attribution files
@@ -307,4 +308,4 @@ The project code is MIT licensed (see [`LICENSE`](LICENSE)). Some bundled assets
 | Space Grotesk typeface (bundled via npm) | Florian Karsten | SIL Open Font License 1.1 | [github.com/floriankarsten/space-grotesk](https://github.com/floriankarsten/space-grotesk) |
 | JetBrains Mono typeface (bundled via npm) | JetBrains | SIL Open Font License 1.1 | [github.com/JetBrains/JetBrainsMono](https://github.com/JetBrains/JetBrainsMono) |
 
-The ShareAlike conditions of the Moonlight and Nocturne files apply to those files only. The app also lists these credits at `#/credits`.
+The ShareAlike conditions of the Moonlight and Nocturne files apply to those files only.
