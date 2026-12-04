@@ -312,7 +312,7 @@ button.jump.on { background: rgba(157, 140, 255, .22); }
 .topctl .pair b { font: 700 .85rem var(--mono); min-width: 3.4em; }
 .seg.handpick { margin-left: 0; }
 .top-slot:empty + .handpick { margin-left: auto; }
-.side-controls .pair input[type=number] { width: 4rem; }
+.side-controls .pair input[type=number], .side-controls .pair input[type=text] { width: 4rem; }
 .pieceitem.upload span { display: none; }
 .pieceitem.upload b::after { content: ' (printed music, up to 8 pages)'; font-weight: 400; color: var(--muted); font-size: .76rem; }
 .pieceitem span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

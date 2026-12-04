@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { BarInput } from "./BarInput";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { barReport, repairBars } from "../../core/bars";
 import { layerDiff, makeLayer, type HandChoice } from "../../core/layers";
@@ -274,7 +275,7 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
         {score && ranged && chosen && (
           <>
             <div className="controls side-controls">
-              <label>Bars<span className="pair"><input type="number" min={1} max={to} value={from} onChange={(e) => setFrom(Math.max(1, Math.min(Number(e.target.value), to)))} />to<input type="number" min={from} max={score.bars.length} value={to} onChange={(e) => setTo(Math.max(from, Math.min(Number(e.target.value), score.bars.length)))} /></span></label>
+              <label>Bars<span className="pair"><BarInput label="First bar" value={from} min={1} max={to} onChange={setFrom} />to<BarInput label="Last bar" value={to} min={from} max={score.bars.length} onChange={setTo} /></span></label>
             </div>
             <h3>Fingering</h3>
             <div className="controls side-controls">
