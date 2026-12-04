@@ -11,7 +11,9 @@ Every defect found while building Rubatone: who or what found it, how, and where
 | Live service tests | 2 | 2 | | |
 | Kiro `contract-auditor` (wave 2 review) | 14 | 8 (fixed by Kiro) | 1 (OMR reply) | 5 |
 | Kiro (melodic fingering on the era pieces) | 3 | 3 (fixed by Kiro) | | |
-| User testing | 7 | 6 | | 1 (WSL upload speed, not the app) |
+| Kiro `pbt-verifier` (sheet-music guard review) | 3 | 3 (fixed by Kiro) | | |
+| Kiro (triplets in machine-read scores) | 1 | 1 (fixed by Kiro) | | |
+| User testing | 9 | 8 | | 1 (WSL upload speed, not the app) |
 | Code reading | 1 | 1 | | |
 
 ## Found by Kiro agents
@@ -43,6 +45,18 @@ Every defect found while building Rubatone: who or what found it, how, and where
 | Nocturne, neighbour figure G5-F5-G5-F5 fingered with the thumb (2 1 2 1) | P9 "no thumb in a repeated neighbour-note figure" failed | Fixed by Kiro | same |
 | Hand size changed fingers where reach cannot matter: Nocturne 52 of 124 notes differed small vs large; a bass note after a big leap got 4, 3 or 5 by size | P10 "steps of 0-2 semitones and hand shifts do not depend on hand size" failed | Fixed by Kiro: now 42 differ, all on 5-8 semitone leaps where reach does matter | same; lesson L-20 |
 
+## Found by Kiro: sheet-music guard review
+| Bug | How Kiro proved it | Status | Evidence |
+|---|---|---|---|
+| A beam touching a staff line merged with it into one thick run, so the line vanished and real music was refused | Shared fixture case and a property over printed staves with beams | Fixed by Kiro in TypeScript and Python | `.kiro/specs/sheet-music-guard/`, `tests/fixtures/staves-cases.json` |
+| A short last system (lines under 40% of the page width) was refused | Property over short systems | Fixed: fainter, shorter lines count when five are equally dark | same |
+| Scans skewed by 0.1-0.5° spread each line over several rows, so no staff was found | Property over skewed staves | Fixed: the detector tries tilts up to 1° | same; lesson L-22 |
+
+## Found by Kiro: triplets in machine-read scores
+| Bug | How Kiro proved it | Status | Evidence |
+|---|---|---|---|
+| Editions mark the triplet "3" only on the first bars; homr reads the rest as plain eighths, the bar overruns by 3/2 and the extra notes were squeezed onto its last beat | Property "a voice that overruns by exactly 3/2 is read as triplets" failed on the old code | Fixed by Kiro. Kiro also showed that the real Moonlight reading's bar 2 is not this case (homr dropped notes there too), so that bar stays marked for review | `.kiro/specs/simile-triplets/`, lesson L-21 |
+
 ## Found by property tests
 | Bug | Property that failed | Status | Evidence |
 |---|---|---|---|
@@ -71,7 +85,9 @@ Every defect found while building Rubatone: who or what found it, how, and where
 | Fingering changed between layers, so learning did not transfer | Fingering was computed per layer | Fixed: computed once on the full score (R9.4) |
 | "Listen should respond to my dropdown change across layers immediately" | Playback scheduled every note at the start | Fixed: notes are scheduled 0.25 s ahead from the current layer |
 | "Respond to tempo slider change immediately" | Tempo was fixed when Listen started | Fixed: the playhead is a musical clock read every frame; queued notes are rescheduled. Measured: playhead speed ×1.95 the moment the slider moves from 50% to 100% |
-| "We need guards to prevent users uploading rubbish that's not even sheet music" | Any image or PDF went to homr, which costs a reader container and returns a generic error | Fixed: five-line staff detector in the browser before upload and on the server before homr (`NOT_SHEET_MUSIC`); being reviewed by Kiro |
+| "We need guards to prevent users uploading rubbish that's not even sheet music" | Any image or PDF went to homr, which costs a reader container and returns a generic error | Fixed: five-line staff detector in the browser before upload and on the server before homr (`NOT_SHEET_MUSIC`); Kiro's review then found and fixed three false refusals (above) |
+| "The software doesn't seem to play triplets properly" | homr reads unmarked (simile) triplets as plain eighths | Fixed by Kiro for bars that overrun by exactly 3/2 (above) |
+| "I want to click anywhere into the piano roll or sheet to rewind or jump forward" | Listen always started at the first bar | Fixed: click sets the start point, or jumps at once while playing |
 | "PDF upload is too slow" | Measured: from inside WSL2 uploads run at about 39 KB/s against 680 KB/s from Windows on the same network; from Windows, two selected lines read in about 14 s warm | Open (machine network, not the app); reading sped up by baking homr's weights into the image |
 | "Moonlight bar 4, left-hand octave fingered 3-5: impossible" | Span model is linear in finger distance (`natural = REACH × fingers apart / 4`), so 2-5 or 3-5 is allowed to reach most of an octave; outer-finger span is only a soft cost | Fixed by Kiro: span table per finger pair, practical span a hard limit; properties P5-P7 failed first (bugfix spec `fingering-finger-span`) |
 

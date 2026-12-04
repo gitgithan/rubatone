@@ -96,6 +96,27 @@ Detail, design and tasks: `.kiro/specs/pdf-preview/`. This refines R1.1 and R1.4
 8. Before sending, the system shall say which part of the file leaves the device and that it is not kept after the job (see R8.1).
 9. The claimed speed-up shall be stated only after it has been measured (see pdf-preview tasks PV9).
 
+### R13 Only sheet music is read (user feedback, wave 3)
+Bugfix and review: `.kiro/specs/sheet-music-guard/`.
+1. Before uploading, the system shall check every selected line (or every page, for a whole-PDF read) for five-line staves, and shall refuse a selection without one, saying which and why, and send nothing.
+2. The service shall run the same check before reading an image, skip reading an image with no staff, and answer `NOT_SHEET_MUSIC` when a selection is not music or when no page of a PDF is; pages without music (a title page) are dropped.
+3. The check shall accept real printed music, including beams touching a staff line, a short last system and scans skewed by up to 1°, and shall refuse text, photos, lined paper and blank pages. The TypeScript and Python detectors shall agree on a shared fixture.
+
+### R14 Saved scores (user feedback, wave 3)
+1. When a reading finishes, the system shall keep the readings and the learner's finger changes in this browser only (IndexedDB), listed under "Your scores", with a way to delete each.
+2. When the same PDF and the same selection are read again, the system shall open the saved copy without uploading.
+3. Anything read back from storage shall be validated; a malformed entry is dropped, never trusted.
+
+### R15 Playback follows the learner (user feedback, wave 3)
+1. While listening, a change of layer, hands or tempo shall take effect at once.
+2. The tempo shall range from 30% to 200%.
+3. When the learner clicks the sheet or empty space on the piano roll, listening shall start from there; while playing, it shall jump there at once. A click on a note selects it instead.
+4. A voice that overruns its bar by exactly 3/2, made of standard note values, shall be read as triplets (simile triplets in printed editions); see `.kiro/specs/simile-triplets/`.
+
+### R16 Export (user feedback, wave 3)
+1. The system shall export the version being practised (layer, bars, hands) with its fingering, as a printable page (print or save as PDF) and as MusicXML.
+2. The export shall hold exactly the practised notes, in ink with no masking colours, with the piece title and a subtitle naming the layer, bars, hands and hand size.
+
 ### R8 Privacy and licensing
 1. The system shall not send an uploaded score or recording to a third party without the user's knowledge.
 2. The repository shall contain only public-domain or openly licensed example scores, with attribution.

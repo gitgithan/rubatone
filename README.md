@@ -4,6 +4,17 @@
 
 **Try it:** https://rubatone.pages.dev
 
+### Built with Kiro
+
+Kiro was not only an autocomplete here. It worked as the project's **reviewer, debugger, test writer and fixer**, in a loop that turns a suspicion into a failing property test, a bugfix spec, a fix, and a lesson every later run must obey.
+
+- **More than 40 defects found** across two spec audits and its bug hunts; **25 fixed by Kiro itself**, most of them proved first by a test that failed on the old code.
+- **9 of the 11 bugfix specs** in [`.kiro/specs/`](.kiro/specs/) written by Kiro, plus the PDF preview feature spec.
+- **9 binding lessons** (L-14 to L-22) that Kiro added to the steering ledger; later runs cite the lesson that stopped them repeating a mistake.
+- **Two custom agents**, hooks on save and at the end of each run, and **Playwright over MCP** so Kiro can click through the running app.
+
+The full story is in [How Kiro built Rubatone](#how-kiro-built-rubatone); every contribution, with commits and test counts, is in [`docs/kiro.md`](docs/kiro.md).
+
 ## Category: Frankenstein
 
 > *Frankenstein: stitch together seemingly incompatible technologies into one app.*
@@ -71,6 +82,58 @@ Everything except reading a PDF runs in your browser. Uploaded images are read a
 | Clair de Lune | 20th century (1905) | Harder | bars 1-5 |
 | Octave Climb | Hand-size demo | Easy | 8 bars of octaves: a small hand plays 1-5 throughout, a large hand switches to 1-4 on the F♯, G♯ and A♯ octaves |
 
+## How Kiro built Rubatone
+
+Rubatone has hard, checkable rules: a fingering must never ask for a stretch your hand cannot make, a held note must be held, a bar's notes must fill the bar, a non-music upload must be refused. We used Kiro to make those rules explicit and then to attack them.
+
+### The loop
+
+```mermaid
+flowchart LR
+  Spec["Spec<br/>requirements R1-R16<br/>contracts, steering"] --> Agent["Custom agent<br/>contract-auditor or<br/>pbt-verifier"]
+  Agent -->|"suspected defect"| Prop["Property test<br/>fast-check, Hypothesis<br/>fails on old code"]
+  Prop --> Bugfix["Bugfix spec<br/>current, expected,<br/>unchanged, root cause"]
+  Bugfix --> Fix["Fix<br/>no test weakened"]
+  Fix --> Hook["Hooks<br/>fast tests on save,<br/>ledger at end of run"]
+  Hook --> Lesson["Lessons ledger<br/>L-14 to L-22"]
+  Lesson -->|"binding on every later run"| Agent
+  Fix --> QA["Visual QA<br/>Playwright over MCP"]
+```
+
+1. **Specs and steering.** Requirements R1-R16 (EARS style), a design and a task list in [`.kiro/specs/rubatone-core/`](.kiro/specs/rubatone-core/); steering files for architecture, contracts and testing that every Kiro run reads first. User feedback during the build became requirements R9-R16.
+2. **Custom agents.** [`contract-auditor`](.kiro/agents/contract-auditor.json) is read-only and checks the code against the specs and contracts. [`pbt-verifier`](.kiro/agents/pbt-verifier.json) turns a suspicion into a property test that must fail before anyone fixes anything.
+3. **Bugfix specs before code.** Kiro writes current, expected and unchanged behaviour and the root cause, then fixes the code without weakening any test.
+4. **Hooks.** `post-save-fast-check` runs the fast tests on every save; `stop-wave-audit` makes the agent update the lessons ledger before it finishes.
+5. **The lessons ledger.** [`lessons-learned.md`](.kiro/steering/lessons-learned.md) is binding steering. Kiro added L-14 to L-22, and later runs record which lesson changed what they did.
+6. **MCP.** A Playwright server ([`.kiro/settings/mcp.json`](.kiro/settings/mcp.json)) lets Kiro open the running app, click through it and screenshot each screen.
+
+### Bugs Kiro caught that would otherwise have shipped
+
+| What Kiro found | How it proved it | What a user would have seen |
+|---|---|---|
+| The upload endpoint read the whole body before checking its size, accepted any origin, and let anyone start paid jobs | `contract-auditor` review of the service (finding F1) | A public URL that anyone could use to run up the cloud bill |
+| The fingering search skipped fingers, drifted out of hand position, and left chord notes unfingered | `pbt-verifier` wrote properties P1-P4 and predicted all four counterexamples before running them | Fingering no teacher would accept |
+| An octave fingered 3-5 (reported by the user) | Properties P5-P7 failed on the old span model | Impossible stretches on Moonlight bar 4 |
+| One Space press could score two thumb notes | A failing property from the wave 2 audit | Inflated scores |
+| The CC BY sample credits and the CC BY-SA Moonlight excerpt were not credited in the app | Licence audit (wave 2) | A disqualification risk for the hackathon |
+| The sheet-music guard refused real music: beams on staff lines, short last systems, scans skewed by 0.1° | A fixture shared by the TypeScript and Python tests, and properties in both | Real scores rejected as "not sheet music" |
+| Unmarked triplets squeezed onto the last beat | A property over bars that overrun by exactly 3/2 | Machine-read pieces that sound wrong |
+
+Kiro also reports honestly where it disagrees. Asked to fix one triplet bar, it showed from the real reading that the bar could not be recovered, and tested what was true instead. Asked for one fingering pattern on the Nocturne, it explained why its search chose another.
+
+### By the numbers
+
+| | |
+|---|---|
+| Kiro contributions recorded, each with evidence | 14 ([`docs/kiro.md`](docs/kiro.md)) |
+| Review findings from the two spec audits | 32 ([`docs/reviews/`](docs/reviews/)) |
+| Defects fixed by Kiro itself | 25 |
+| Bugfix specs written by Kiro | 9 of 11 |
+| Lessons Kiro added to the binding ledger | 9 (L-14 to L-22) |
+| Tests now | 194 TypeScript (Vitest, fast-check) and 58 Python (pytest, Hypothesis) |
+
+Every defect, who found it and how it was fixed: [`docs/bugs.md`](docs/bugs.md).
+
 ## Architecture
 
 ```mermaid
@@ -120,6 +183,7 @@ Everything in the browser is pure TypeScript domain logic (`src/core`, no I/O) b
 | Layer | Technology | Used for |
 |---|---|---|
 | App | React 19, TypeScript 7, Vite 8 | Single-page app, no backend of its own |
+| Look | Space Grotesk and JetBrains Mono (bundled, no font requests) | Dark theme with the score on ivory paper |
 | Notation | OpenSheetMusicDisplay 3 | Drawing the score, the cursor, grey and highlighted notes, fingering, printing |
 | PDF | pdf.js (pdfjs-dist 6) | Page previews, cropping selected lines at 300 dpi |
 | Sound | Web Audio API, Salamander Grand Piano samples | Listening with a real piano sound, scheduled ahead for steady timing |
@@ -128,7 +192,7 @@ Everything in the browser is pure TypeScript domain logic (`src/core`, no I/O) b
 | Compute | Modal | One container per line in parallel; web endpoint always warm; readers warm 20 minutes after use |
 | Hosting | Cloudflare Pages | Static site at rubatone.pages.dev |
 | Testing | Vitest, fast-check, pytest, Hypothesis, Playwright | Unit and property tests in both languages; browser checks |
-| Built with | Kiro: specs, bugfix specs, steering, hooks, custom agents, MCP | See [How we used Kiro](#how-we-used-kiro) |
+| Built with | Kiro: specs, bugfix specs, steering, hooks, custom agents, MCP | See [How Kiro built Rubatone](#how-kiro-built-rubatone) |
 
 ## Run it locally
 
@@ -171,28 +235,11 @@ src/core/      pure domain logic, no I/O: score parser, bar repair, layers, fing
 src/io/        browser I/O: audio sampler, OMR client, example pieces, saved scores (IndexedDB)
 src/ui/        React screens: practice, game, report, hand size, keyboard check, PDF picker, credits
 services/omr/  Modal service: PDF or line images in, MusicXML out (FastAPI + homr)
-tests/         unit and property tests; tests/fixtures holds machine-read scores
+tests/         unit and property tests; tests/fixtures holds machine-read scores, non-music PDFs and the shared staff-detector cases
 public/        demo pieces and piano samples, with attribution files
 .kiro/         steering, specs, bugfix specs, hooks, custom agents, skill, MCP settings
-docs/          Kiro ledger, bug log, Kiro's review reports
+docs/          Kiro ledger (kiro.md), bug log (bugs.md), Kiro's review and QA reports (reviews/)
 ```
-
-## How we used Kiro
-
-Kiro worked as reviewer, debugger, test writer and fixer. It found defects, proved each one with a failing property test, wrote the bugfix spec, then fixed the code. The full ledger, with commits and test counts for every contribution, is in [`docs/kiro.md`](docs/kiro.md).
-
-| Kiro feature | What we set up | What it caught or did |
-|---|---|---|
-| Specs | [`.kiro/specs/rubatone-core/`](.kiro/specs/rubatone-core/) requirements R1-R12, design, tasks; [`pdf-preview`](.kiro/specs/pdf-preview/) | User feedback became requirements R9-R12 during the build; Kiro wrote the PDF preview spec |
-| Bugfix specs | 9 in [`.kiro/specs/`](.kiro/specs/), 7 written by Kiro | Each records root cause plus current, expected and unchanged behaviour before the fix |
-| Custom agents | [`contract-auditor`](.kiro/agents/contract-auditor.json), [`pbt-verifier`](.kiro/agents/pbt-verifier.json) | 32 review findings across two waves, including an uncapped upload and a licence-credit gap; 4 failing fingering properties (P1-P4) |
-| Property tests | fast-check and hypothesis | Impossible finger spans (an octave on fingers 3-5), melodic fingering that ignored hand position (P8-P10), one Space press scoring two notes, ties across barlines |
-| Steering and lessons ledger | [`.kiro/steering/`](.kiro/steering/), [`lessons-learned.md`](.kiro/steering/lessons-learned.md) | Rules every run must follow; Kiro added L-14 to L-20, and later runs record which lesson prevented an error |
-| Hooks | `post-save-fast-check`, `stop-wave-audit` | Fast tests on save; the lessons ledger is updated at the end of each run |
-| MCP | [Playwright](.kiro/settings/mcp.json) | Kiro drives the running app and screenshots each screen for visual QA |
-| Skill | `wave-handoff` | Hand-off checklist between build waves |
-
-Every defect, who found it and how it was fixed: [`docs/bugs.md`](docs/bugs.md).
 
 ## License
 
@@ -206,5 +253,7 @@ The project code is MIT licensed (see [`LICENSE`](LICENSE)). Some bundled assets
 | Chopin Nocturne Op. 9 No. 2, bars 1-4 (`public/examples/chopin_nocturne_op9_2.musicxml`) | Mutopia Project piece 1590 (source G. Schirmer 1881) | CC BY-SA 3.0 | [`public/examples/ATTRIBUTION.md`](public/examples/ATTRIBUTION.md) |
 | Clair de Lune, bars 1-5 (`public/examples/clair_de_lune.musicxml`) | Mutopia Project piece 1778, typeset by Keith OHara | Public domain | [`public/examples/ATTRIBUTION.md`](public/examples/ATTRIBUTION.md) |
 | Salamander Grand Piano V3 samples (`public/samples/piano/`) | Alexander Holm | CC BY 3.0 | [`public/samples/piano/ATTRIBUTION.md`](public/samples/piano/ATTRIBUTION.md) |
+| Space Grotesk typeface (bundled via npm) | Florian Karsten | SIL Open Font License 1.1 | [github.com/floriankarsten/space-grotesk](https://github.com/floriankarsten/space-grotesk) |
+| JetBrains Mono typeface (bundled via npm) | JetBrains | SIL Open Font License 1.1 | [github.com/JetBrains/JetBrainsMono](https://github.com/JetBrains/JetBrainsMono) |
 
 The ShareAlike conditions of the Moonlight and Nocturne files apply to those files only. The app also lists these credits at `#/credits`.

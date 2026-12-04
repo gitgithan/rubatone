@@ -1,0 +1,50 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - link "Rubatone ♪" [ref=e5] [cursor=pointer]:
+      - /url: "#/"
+    - navigation [ref=e6]:
+      - link "Hand size" [ref=e7] [cursor=pointer]:
+        - /url: "#/hand"
+      - link "Keyboard check" [ref=e8] [cursor=pointer]:
+        - /url: "#/keys"
+      - link "Practise" [ref=e9] [cursor=pointer]:
+        - /url: "#/practice"
+      - link "Credits" [ref=e10] [cursor=pointer]:
+        - /url: "#/credits"
+    - generic [ref=e11]: Hand size not set
+  - main [ref=e12]:
+    - generic [ref=e13]:
+      - complementary [ref=e14]:
+        - generic [ref=e15]: Pick a piece
+        - heading "Piece" [level=3] [ref=e17]
+        - generic [ref=e18]:
+          - button "Minuet in G C. Petzold (Anna Magdalena Bach notebook) · Easy · Baroque" [ref=e19] [cursor=pointer]:
+            - generic [ref=e20]: Minuet in G
+            - generic [ref=e21]:
+              - text: C. Petzold (Anna Magdalena Bach notebook) ·
+              - emphasis [ref=e22]: Easy · Baroque
+          - button "Moonlight Sonata, 1st movement L. van Beethoven · Middle · Classical" [ref=e23] [cursor=pointer]:
+            - generic [ref=e24]: Moonlight Sonata, 1st movement
+            - generic [ref=e25]:
+              - text: L. van Beethoven ·
+              - emphasis [ref=e26]: Middle · Classical
+          - button "Nocturne in E-flat, Op. 9 No. 2 F. Chopin · Middle-Harder · Romantic" [ref=e27] [cursor=pointer]:
+            - generic [ref=e28]: Nocturne in E-flat, Op. 9 No. 2
+            - generic [ref=e29]:
+              - text: F. Chopin ·
+              - emphasis [ref=e30]: Middle-Harder · Romantic
+          - button "Clair de Lune C. Debussy · Harder · 20th century" [ref=e31] [cursor=pointer]:
+            - generic [ref=e32]: Clair de Lune
+            - generic [ref=e33]:
+              - text: C. Debussy ·
+              - emphasis [ref=e34]: Harder · 20th century
+          - button "Octave Climb Hand-size demo · Study · compare small and large hands" [ref=e35] [cursor=pointer]:
+            - generic [ref=e36]: Octave Climb
+            - generic [ref=e37]:
+              - text: Hand-size demo ·
+              - emphasis [ref=e38]: Study · compare small and large hands
+          - generic [ref=e39] [cursor=pointer]:
+            - generic [ref=e40]: Upload a PDF…
+            - generic [ref=e41]: Printed music, up to 8 pages. Sent to the score reader and deleted after reading.
+            - button "Upload a PDF… Printed music, up to 8 pages. Sent to the score reader and deleted after reading." [ref=e42]
+      - paragraph [ref=e44]: Loading…

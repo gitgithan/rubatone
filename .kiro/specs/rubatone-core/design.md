@@ -67,3 +67,10 @@ Uploaded scores are processed to MusicXML and not stored beyond the job. Example
 - Practice screen: settings in a left panel with Listen and Play pinned at the top; the music fills the right side.
 - Report areas are plain (notes, rhythm, steadiness, holding, fingering). ABRSM wording is not shown until verified (R6.2 open).
 - Not built yet: bar correction screen (R1.3), offer to recompute fingering after repeated errors (R4.5, the report suggests it in text only), recording transcription (R7).
+
+## As built (wave 3)
+- **Sheet-music guard (R13).** `src/core/staves` and `services/omr/pages.py` count five-line staves from the darkness of each pixel row, after trying tilts up to 1°. The browser checks before upload; the reader checks before homr and treats homr's "no noteheads" as not music; `keep_readings` decides what a job returns. Shared cases: `tests/fixtures/staves-cases.json`.
+- **Saved scores (R14).** `src/core/library.ts` (key = SHA-256 of the PDF bytes plus the selection; validation) and `src/io/library.ts` (IndexedDB). The raw MusicXML pages are stored and re-parsed on open, so later parser fixes apply.
+- **Playback (R15).** The Listen scheduler is a musical clock: it reads the layer, hands and tempo each frame through refs, schedules 0.25 s ahead, and reschedules queued notes when the tempo changes. Clicks map to ticks (roll: x position; sheet: OSMD measure boxes, snapped to the nearest note start).
+- **Export (R16).** `exportXML` in `src/core/notation` writes only the practised notes with fingering and a title; printing draws it in a portal under `<body>` and prints only that.
+- **Look.** Dark theme with the score on ivory paper; Space Grotesk and JetBrains Mono bundled; left hand cyan and right hand coral throughout.

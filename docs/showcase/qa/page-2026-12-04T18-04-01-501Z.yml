@@ -1,0 +1,295 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - link "Rubatone ♪" [ref=e5] [cursor=pointer]:
+      - /url: "#/"
+    - navigation [ref=e6]:
+      - link "Hand size" [ref=e7] [cursor=pointer]:
+        - /url: "#/hand"
+      - link "Keyboard check" [ref=e8] [cursor=pointer]:
+        - /url: "#/keys"
+      - link "Practise" [ref=e9] [cursor=pointer]:
+        - /url: "#/practice"
+      - link "Credits" [ref=e10] [cursor=pointer]:
+        - /url: "#/credits"
+    - generic [ref=e11]: Hand size not set
+  - main [ref=e12]:
+    - generic [ref=e13]:
+      - complementary [ref=e14]:
+        - generic [ref=e15]:
+          - button "▶ Listen" [ref=e45] [cursor=pointer]
+          - button "Play on the keyboard →" [ref=e46] [cursor=pointer]
+        - heading "Piece" [level=3] [ref=e17]
+        - generic [ref=e18]:
+          - button "Minuet in G C. Petzold (Anna Magdalena Bach notebook) · Easy · Baroque" [ref=e19] [cursor=pointer]:
+            - generic [ref=e20]: Minuet in G
+            - generic [ref=e21]:
+              - text: C. Petzold (Anna Magdalena Bach notebook) ·
+              - emphasis [ref=e22]: Easy · Baroque
+          - button "Moonlight Sonata, 1st movement L. van Beethoven · Middle · Classical" [active] [ref=e23] [cursor=pointer]:
+            - generic [ref=e24]: Moonlight Sonata, 1st movement
+            - generic [ref=e25]:
+              - text: L. van Beethoven ·
+              - emphasis [ref=e26]: Middle · Classical
+          - button "Nocturne in E-flat, Op. 9 No. 2 F. Chopin · Middle-Harder · Romantic" [ref=e27] [cursor=pointer]:
+            - generic [ref=e28]: Nocturne in E-flat, Op. 9 No. 2
+            - generic [ref=e29]:
+              - text: F. Chopin ·
+              - emphasis [ref=e30]: Middle-Harder · Romantic
+          - button "Clair de Lune C. Debussy · Harder · 20th century" [ref=e31] [cursor=pointer]:
+            - generic [ref=e32]: Clair de Lune
+            - generic [ref=e33]:
+              - text: C. Debussy ·
+              - emphasis [ref=e34]: Harder · 20th century
+          - button "Octave Climb Hand-size demo · Study · compare small and large hands" [ref=e35] [cursor=pointer]:
+            - generic [ref=e36]: Octave Climb
+            - generic [ref=e37]:
+              - text: Hand-size demo ·
+              - emphasis [ref=e38]: Study · compare small and large hands
+          - generic [ref=e39] [cursor=pointer]:
+            - generic [ref=e40]: Upload a PDF…
+            - generic [ref=e41]: Printed music, up to 8 pages. Sent to the score reader and deleted after reading.
+            - button "Upload a PDF… Printed music, up to 8 pages. Sent to the score reader and deleted after reading." [ref=e42]
+        - heading "Practice" [level=3] [ref=e47]
+        - generic [ref=e48]:
+          - generic [ref=e49]:
+            - text: Layer
+            - combobox "Layer" [ref=e50]:
+              - option "1 · Tune + held bass (about Grade 1)" [selected]
+              - option "2 · Tune + bass line (about Grade 2)"
+              - option "3 · Up to 3 notes per hand (Grade 3 and up)"
+              - option "4 · Full score"
+          - generic [ref=e51]:
+            - text: Hands
+            - combobox "Hands" [ref=e52]:
+              - option "Right only"
+              - option "Left only"
+              - option "Both" [selected]
+          - generic [ref=e53]:
+            - text: Bars
+            - generic [ref=e54]:
+              - spinbutton "Bars to 6" [ref=e547]: "1"
+              - text: to
+              - spinbutton [ref=e56]: "6"
+          - generic [ref=e57]:
+            - text: Tempo
+            - generic [ref=e58]:
+              - slider "Tempo 70%" [ref=e59]: "0.7"
+              - generic [ref=e60]: 70%
+        - heading "Fingering" [level=3] [ref=e61]
+        - generic [ref=e62]:
+          - generic [ref=e63]:
+            - text: Hand
+            - generic [ref=e64]:
+              - button "Hand Medium Large" [ref=e65] [cursor=pointer]: Small
+              - button "Medium" [ref=e66] [cursor=pointer]
+              - button "Large" [ref=e67] [cursor=pointer]
+          - link "Measure your hand" [ref=e68] [cursor=pointer]:
+            - /url: "#/hand"
+          - generic [ref=e69]:
+            - text: ⌨ Needs up to
+            - generic [ref=e70]: 2 keys
+            - text: at once. Not checked on this keyboard yet.
+            - link "Check now" [ref=e71] [cursor=pointer]:
+              - /url: "#/keys?pin=KeyA,KeyJ"
+          - generic [ref=e72]:
+            - text: Highlight
+            - combobox "Highlight" [ref=e73]:
+              - option "What this layer adds" [selected]
+              - option "Fingers that change, small vs large hand"
+              - option "Nothing"
+        - heading "Export" [level=3] [ref=e74]
+        - generic [ref=e75]:
+          - paragraph [ref=e76]: "This version only: layer 1, bars 1-6, both hands, with your fingering."
+          - button "Print or save as PDF" [ref=e77] [cursor=pointer]
+          - button "Download MusicXML" [ref=e78] [cursor=pointer]
+      - generic [ref=e43]:
+        - generic [ref=e79]: Moonlight Sonata, 1st movement · 2/2 · 60 bpm · 77 notes to play
+        - paragraph [ref=e80]: "Black notes are this layer, with fingers. Grey notes are masked for now: they show where the full piece adds more. Click a note on the piano roll, or any bar listed below, to mark it on both."
+        - img [ref=e549] [cursor=pointer]:
+          - generic [ref=e550]:
+            - generic [ref=e610]: "2"
+            - generic [ref=e612]: "4"
+            - generic [ref=e614]: "5"
+            - generic [ref=e616]: "2"
+            - generic [ref=e618]: "4"
+            - generic [ref=e620]: "5"
+            - generic [ref=e622]: "2"
+            - generic [ref=e624]: "4"
+            - generic [ref=e626]: "5"
+            - generic [ref=e628]: "2"
+            - generic [ref=e630]: "4"
+            - generic [ref=e632]: "5"
+            - generic [ref=e681]: "2"
+            - generic [ref=e683]: "4"
+            - generic [ref=e685]: "5"
+            - generic [ref=e687]: "2"
+            - generic [ref=e689]: "4"
+            - generic [ref=e691]: "5"
+            - generic [ref=e693]: "2"
+            - generic [ref=e695]: "4"
+            - generic [ref=e697]: "5"
+            - generic [ref=e699]: "2"
+            - generic [ref=e701]: "4"
+            - generic [ref=e703]: "5"
+            - generic [ref=e754]: "1"
+            - generic [ref=e756]: "2"
+            - generic [ref=e758]: "3"
+            - generic [ref=e760]: "1"
+            - generic [ref=e762]: "2"
+            - generic [ref=e764]: "3"
+            - generic [ref=e766]: "1"
+            - generic [ref=e768]: "2"
+            - generic [ref=e770]: "4"
+            - generic [ref=e772]: "1"
+            - generic [ref=e774]: "2"
+            - generic [ref=e776]: "4"
+          - generic [ref=e778]:
+            - generic [ref=e801]: "5"
+            - generic [ref=e813]: "5"
+            - generic [ref=e830]: "5"
+          - generic [ref=e835]: "3"
+          - generic [ref=e837]:
+            - generic [ref=e898]: "1"
+            - generic [ref=e900]: "2"
+            - generic [ref=e902]: "5"
+            - generic [ref=e904]: "1"
+            - generic [ref=e906]: "3"
+            - generic [ref=e908]: "5"
+            - generic [ref=e910]: "2"
+            - generic [ref=e912]: "4"
+            - generic [ref=e914]: "5"
+            - generic [ref=e916]: "2"
+            - generic [ref=e918]: "4"
+            - generic [ref=e920]: "5"
+            - generic [ref=e977]: "2"
+            - generic [ref=e979]: "4"
+            - generic [ref=e981]: "5"
+            - generic [ref=e983]: "2"
+            - generic [ref=e985]: "4"
+            - generic [ref=e987]: "1"
+            - generic [ref=e989]: "5"
+            - generic [ref=e991]: "2"
+            - generic [ref=e993]: "3"
+            - generic [ref=e995]: "5"
+            - generic [ref=e1060]: "5"
+            - generic [ref=e1062]: "2"
+            - generic [ref=e1064]: "4"
+            - generic [ref=e1066]: "1"
+            - generic [ref=e1068]: "2"
+            - generic [ref=e1070]: "4"
+            - generic [ref=e1072]: "1"
+            - generic [ref=e1074]: "2"
+            - generic [ref=e1076]: "4"
+            - generic [ref=e1078]: "5"
+            - generic [ref=e1080]: "2"
+            - generic [ref=e1082]: "3"
+            - generic [ref=e1084]: "4"
+          - generic [ref=e1086]:
+            - generic [ref=e1111]: "5"
+            - generic [ref=e1140]: "5"
+            - generic [ref=e1156]: "5"
+          - generic [ref=e1161]: "4"
+          - generic [ref=e1163]: "6"
+        - img [ref=e441] [cursor=pointer]:
+          - generic [ref=e442]: C5
+          - generic [ref=e444]: C4
+          - generic [ref=e1165]: C3
+          - generic [ref=e1167]: C2
+          - generic [ref=e446]: "1"
+          - generic [ref=e448]: "2"
+          - generic [ref=e450]: "3"
+          - generic [ref=e452]: "4"
+          - generic [ref=e454]: "5"
+          - generic [ref=e456]: "6"
+          - generic "C♯2 · bar 1 · left hand · finger 5" [ref=e1169]: "5"
+          - generic "G♯3 · bar 1 · right hand · finger 2" [ref=e1170]: "2"
+          - generic "C♯4 · bar 1 · right hand · finger 4" [ref=e1171]: "4"
+          - generic "E4 · bar 1 · right hand · finger 5" [ref=e1173]: "5"
+          - generic "G♯3 · bar 1 · right hand · finger 2" [ref=e1174]: "2"
+          - generic "C♯4 · bar 1 · right hand · finger 4" [ref=e1175]: "4"
+          - generic "E4 · bar 1 · right hand · finger 5" [ref=e1176]: "5"
+          - generic "G♯3 · bar 1 · right hand · finger 2" [ref=e1178]: "2"
+          - generic "C♯4 · bar 1 · right hand · finger 4" [ref=e1179]: "4"
+          - generic "E4 · bar 1 · right hand · finger 5" [ref=e1180]: "5"
+          - generic "G♯3 · bar 1 · right hand · finger 2" [ref=e1181]: "2"
+          - generic "C♯4 · bar 1 · right hand · finger 4" [ref=e1182]: "4"
+          - generic "E4 · bar 1 · right hand · finger 5" [ref=e1183]: "5"
+          - generic "B1 · bar 2 · left hand · finger 5" [ref=e1184]: "5"
+          - generic "G♯3 · bar 2 · right hand · finger 2" [ref=e1185]: "2"
+          - generic "C♯4 · bar 2 · right hand · finger 4" [ref=e1186]: "4"
+          - generic "E4 · bar 2 · right hand · finger 5" [ref=e1187]: "5"
+          - generic "G♯3 · bar 2 · right hand · finger 2" [ref=e1188]: "2"
+          - generic "C♯4 · bar 2 · right hand · finger 4" [ref=e1189]: "4"
+          - generic "E4 · bar 2 · right hand · finger 5" [ref=e1190]: "5"
+          - generic "G♯3 · bar 2 · right hand · finger 2" [ref=e1191]: "2"
+          - generic "C♯4 · bar 2 · right hand · finger 4" [ref=e1192]: "4"
+          - generic "E4 · bar 2 · right hand · finger 5" [ref=e1193]: "5"
+          - generic "G♯3 · bar 2 · right hand · finger 2" [ref=e1194]: "2"
+          - generic "C♯4 · bar 2 · right hand · finger 4" [ref=e1195]: "4"
+          - generic "E4 · bar 2 · right hand · finger 5" [ref=e1196]: "5"
+          - generic "A1 · bar 3 · left hand · finger 5" [ref=e1197]: "5"
+          - generic "A3 · bar 3 · right hand · finger 1" [ref=e1198]: "1"
+          - generic "C♯4 · bar 3 · right hand · finger 2" [ref=e1199]: "2"
+          - generic "E4 · bar 3 · right hand · finger 3" [ref=e1200]: "3"
+          - generic "A3 · bar 3 · right hand · finger 1" [ref=e1201]: "1"
+          - generic "C♯4 · bar 3 · right hand · finger 2" [ref=e1202]: "2"
+          - generic "E4 · bar 3 · right hand · finger 3" [ref=e1203]: "3"
+          - generic "A3 · bar 3 · right hand · finger 1" [ref=e1204]: "1"
+          - generic "D4 · bar 3 · right hand · finger 2" [ref=e1205]: "2"
+          - generic "F♯4 · bar 3 · right hand · finger 4" [ref=e1206]: "4"
+          - generic "A3 · bar 3 · right hand · finger 1" [ref=e1207]: "1"
+          - generic "D4 · bar 3 · right hand · finger 2" [ref=e1209]: "2"
+          - generic "F♯4 · bar 3 · right hand · finger 4" [ref=e1210]: "4"
+          - generic "G♯1 · bar 4 · left hand · finger 5" [ref=e1211]: "5"
+          - generic "G♯3 · bar 4 · right hand · finger 1 · thumb on a black key" [ref=e1213]: "1"
+          - generic "C4 · bar 4 · right hand · finger 2" [ref=e1214]: "2"
+          - generic "F♯4 · bar 4 · right hand · finger 5" [ref=e1216]: "5"
+          - generic "G♯3 · bar 4 · right hand · finger 1 · thumb on a black key" [ref=e1218]: "1"
+          - generic "C♯4 · bar 4 · right hand · finger 3" [ref=e1220]: "3"
+          - generic "E4 · bar 4 · right hand · finger 5" [ref=e1222]: "5"
+          - generic "G♯3 · bar 4 · right hand · finger 2" [ref=e1224]: "2"
+          - generic "C♯4 · bar 4 · right hand · finger 4" [ref=e1226]: "4"
+          - generic "D♯4 · bar 4 · right hand · finger 5" [ref=e1228]: "5"
+          - generic "F♯3 · bar 4 · right hand · finger 2" [ref=e1230]: "2"
+          - generic "C4 · bar 4 · right hand · finger 4" [ref=e1232]: "4"
+          - generic "D♯4 · bar 4 · right hand · finger 5" [ref=e1234]: "5"
+          - generic "C♯2 · bar 5 · left hand · finger 5 · stretch beyond your reach" [ref=e1236]: "5"
+          - generic "G♯3 · bar 5 · right hand · finger 2" [ref=e1238]: "2"
+          - generic "C♯4 · bar 5 · right hand · finger 4" [ref=e1240]: "4"
+          - generic "E4 · bar 5 · right hand · finger 5" [ref=e1242]: "5"
+          - generic "G♯3 · bar 5 · right hand · finger 2" [ref=e1244]: "2"
+          - generic "C♯4 · bar 5 · right hand · finger 4" [ref=e1246]: "4"
+          - generic "E4 · bar 5 · right hand · finger 1" [ref=e1248]: "1"
+          - generic "G♯4 · bar 5 · right hand · finger 5" [ref=e1250]: "5"
+          - generic "C♯4 · bar 5 · right hand · finger 2" [ref=e1252]: "2"
+          - generic "E4 · bar 5 · right hand · finger 3" [ref=e1254]: "3"
+          - generic "G♯4 · bar 5 · right hand · finger 5" [ref=e1256]: "5"
+          - generic "C2 · bar 6 · left hand · finger 5" [ref=e1258]: "5"
+          - generic "G♯4 · bar 6 · right hand · finger 5" [ref=e1260]: "5"
+          - generic "D♯4 · bar 6 · right hand · finger 2" [ref=e1262]: "2"
+          - generic "F♯4 · bar 6 · right hand · finger 4" [ref=e1264]: "4"
+          - generic "G♯3 · bar 6 · right hand · finger 1 · thumb on a black key" [ref=e1266]: "1"
+          - generic "D♯4 · bar 6 · right hand · finger 2" [ref=e1268]: "2"
+          - generic "F♯4 · bar 6 · right hand · finger 4" [ref=e1270]: "4"
+          - generic "G♯3 · bar 6 · right hand · finger 1 · thumb on a black key" [ref=e1272]: "1"
+          - generic "D♯4 · bar 6 · right hand · finger 2" [ref=e1274]: "2"
+          - generic "F♯4 · bar 6 · right hand · finger 4" [ref=e1276]: "4"
+          - generic "G♯4 · bar 6 · right hand · finger 5" [ref=e1278]: "5"
+          - generic "D♯4 · bar 6 · right hand · finger 2" [ref=e1280]: "2"
+          - generic "F♯4 · bar 6 · right hand · finger 3" [ref=e1282]: "3"
+          - generic "G♯4 · bar 6 · right hand · finger 4" [ref=e1284]: "4"
+        - generic [ref=e542]: right hand left hand flagged before you play · numbers are fingers (1 = thumb) · click a note to change its finger · click anywhere else on the sheet or the roll to play from there
+        - generic [ref=e546]: Layer 1 is the starting point. Pick a higher layer to see what it adds.
+        - group [ref=e1286]:
+          - generic "5 passages flagged before you play" [ref=e1287] [cursor=pointer]
+          - list [ref=e1288]:
+            - listitem [ref=e1289]:
+              - 'button "Bar 4: G♯3, thumb on a black key" [ref=e1290] [cursor=pointer]'
+            - listitem [ref=e1291]:
+              - 'button "Bar 4: G♯3, thumb on a black key" [ref=e1292] [cursor=pointer]'
+            - listitem [ref=e1293]:
+              - 'button "Bar 5: C♯2, stretch beyond your reach" [ref=e1294] [cursor=pointer]'
+            - listitem [ref=e1295]:
+              - 'button "Bar 6: G♯3, thumb on a black key" [ref=e1296] [cursor=pointer]'
+            - listitem [ref=e1297]:
+              - 'button "Bar 6: G♯3, thumb on a black key" [ref=e1298] [cursor=pointer]'
