@@ -3,10 +3,13 @@ import { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import { PPQ } from "../../core/types";
 
 /** Renders notation MusicXML (R10.1) and moves a cursor to `tick` (R10.3). `fromTick` is the tick of the first bar shown. */
-export function SheetMusic({ xml, tick, fromTick, compact = false }: { xml: string; tick: number | null; fromTick: number; compact?: boolean }) {
+/** `markBar` (1-based, counted from the first bar shown) is shaded and scrolled into view. */
+export function SheetMusic({ xml, tick, fromTick, compact = false, markBar = null }: { xml: string; tick: number | null; fromTick: number; compact?: boolean; markBar?: number | null }) {
   const host = useRef<HTMLDivElement>(null);
   const osmd = useRef<OpenSheetMusicDisplay | null>(null);
   const [ready, setReady] = useState(false);
+  // Bumped after every render, so overlays are redrawn on the new SVG even if `ready` never flips.
+  const [drawn, setDrawn] = useState(0);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -28,10 +31,29 @@ export function SheetMusic({ xml, tick, fromTick, compact = false }: { xml: stri
       o.zoom = compact ? 0.75 : 0.9;
       o.render();
       o.cursor.reset(); o.cursor.hide();
-      setReady(true); setErr(null);
+      setReady(true); setErr(null); setDrawn((d) => d + 1);
     }).catch((e: unknown) => live && setErr(`Could not draw the sheet music: ${String(e)}`));
     return () => { live = false; };
   }, [xml]);
+
+  useEffect(() => {
+    const o = osmd.current, svg = host.current?.querySelector("svg");
+    if (!o || !ready || !svg) return;
+    svg.querySelector(".bar-mark")?.remove();
+    const staves = markBar ? o.GraphicSheet?.MeasureList?.[markBar - 1] : undefined;
+    if (!staves || staves.length === 0) return;
+    const boxes = staves.filter(Boolean).map((m) => m!.PositionAndShape);
+    const u = 10 * o.zoom;
+    const x = boxes[0]!.AbsolutePosition.x * u, w = boxes[0]!.Size.width * u;
+    const top = Math.min(...boxes.map((b) => b.AbsolutePosition.y)) * u - 3.5 * u;
+    const bottom = Math.max(...boxes.map((b) => b.AbsolutePosition.y + b.Size.height)) * u + 3.5 * u;
+    const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    r.setAttribute("class", "bar-mark"); r.setAttribute("x", String(x)); r.setAttribute("y", String(top));
+    r.setAttribute("width", String(w)); r.setAttribute("height", String(bottom - top)); r.setAttribute("rx", "6");
+    svg.insertBefore(r, svg.firstChild);
+    const box = host.current!.parentElement!;
+    if (top < box.scrollTop || bottom > box.scrollTop + box.clientHeight) box.scrollTo({ top: Math.max(0, top - 30), behavior: "smooth" });
+  }, [markBar, ready, drawn]);
 
   useEffect(() => {
     const o = osmd.current;

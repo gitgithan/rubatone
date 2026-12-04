@@ -139,3 +139,9 @@ button.big { font-size: 1.05rem; padding: .75rem 1.3rem; }
 .roll .note.added { stroke: #c2410c; stroke-width: 3; }
 .layerdiff { font-family: system-ui; font-size: .9rem; background: #fdf0e6; border: 1px solid #f3c9ad; border-radius: 10px; padding: .6rem .9rem; margin: .6rem 0; }
 .layerdiff .diffbars { display: flex; flex-wrap: wrap; gap: .3rem .9rem; margin-top: .35rem; }
+.viewnote { margin: .6rem 0 .4rem; font-size: .85rem; }
+.sheet + .roll-wrap { margin-top: .6rem; }
+.bar-mark { fill: rgba(29, 78, 216, .12); stroke: rgba(29, 78, 216, .45); stroke-width: 1.5; pointer-events: none; }
+button.jump { all: unset; cursor: pointer; border-radius: 6px; padding: .05rem .3rem; }
+button.jump:hover, button.jump:focus-visible { background: rgba(29, 78, 216, .1); outline: 1px solid rgba(29, 78, 216, .4); }
+button.jump.on { background: rgba(29, 78, 216, .15); }

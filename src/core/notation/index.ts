@@ -7,6 +7,7 @@ const SHARP: [string, number][] = [["C", 0], ["C", 1], ["D", 0], ["D", 1], ["E",
 export const MASKED_COLOR = "#B8B2A7";
 export const HIGHLIGHT_COLOR = "#C2410C";
 export const ADDED_COLOR = HIGHLIGHT_COLOR;
+export const SELECTED_COLOR = "#1D4ED8";
 
 export interface NoteValue { ticks: number; type: string; dot: boolean; triplet: boolean }
 // Largest first; plain and dotted values before triplets so ordinary rhythms are never spelled as tuplets.
@@ -41,7 +42,7 @@ export function splitValues(ticks: number): NoteValue[] | null {
 }
 
 interface Seg { note: Note; start: number; end: number; tieStop: boolean; tieStart: boolean }
-export interface NotationOptions { shown: Set<string>; fingers: Record<string, number>; maskedColor?: string; highlight?: Set<string>; added?: Set<string> }
+export interface NotationOptions { shown: Set<string>; fingers: Record<string, number>; maskedColor?: string; highlight?: Set<string>; added?: Set<string>; selected?: string | null }
 
 /** Segments of each note inside one bar (a note held over a barline continues, tied, in the next bar). */
 function segmentsIn(notes: Note[], barStart: number, barEnd: number): Seg[] {
@@ -65,7 +66,7 @@ function voicesOf(segs: Seg[]): Seg[][][] {
   return voices.map((v) => v.chords);
 }
 
-export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASKED_COLOR, highlight, added }: NotationOptions): string {
+export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASKED_COLOR, highlight, added, selected }: NotationOptions): string {
   const spell = score.keyFifths >= 0 ? SHARP : FLAT;
   const o: string[] = [];
   const valueXml = (v: NoteValue) => `<type>${v.type}</type>${v.dot ? "<dot/>" : ""}${v.triplet ? "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>" : ""}`;
@@ -114,7 +115,7 @@ export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASK
             pos += v.ticks;
             chord.forEach((seg, ci) => {
               const n = seg.note, [step, alter] = spell[n.midi % 12]!, on = shown.has(n.id), f = fingers[n.id];
-              const color = !on ? maskedColor : highlight?.has(n.id) ? HIGHLIGHT_COLOR : added?.has(n.id) ? ADDED_COLOR : null;
+              const color = n.id === selected ? SELECTED_COLOR : !on ? maskedColor : highlight?.has(n.id) ? HIGHLIGHT_COLOR : added?.has(n.id) ? ADDED_COLOR : null;
               const tStop = pi > 0 || seg.tieStop, tStart = pi < parts.length - 1 || seg.tieStart;
               const ties = `${tStop ? '<tie type="stop"/>' : ""}${tStart ? '<tie type="start"/>' : ""}`;
               const tied = `${tStop ? '<tied type="stop"/>' : ""}${tStart ? '<tied type="start"/>' : ""}`;

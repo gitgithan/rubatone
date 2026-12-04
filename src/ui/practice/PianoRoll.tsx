@@ -22,6 +22,14 @@ export function PianoRoll({ score, fingers, flags, playTick, selected, onSelect,
   const y = (m: number) => (hi - m) * ROW + 18;
   const W = x(endTick) + 20, H = (hi - lo) * ROW + 30;
 
+  const selNote = selected ? score.notes.find((n) => n.id === selected) : undefined;
+  const selBar = selNote ? score.bars.find((b) => b.number === selNote.bar) : undefined;
+  useEffect(() => {
+    if (!selNote || !wrap.current) return;
+    const px = x(selNote.start), el = wrap.current;
+    if (px < el.scrollLeft + 40 || px > el.scrollLeft + el.clientWidth - 80) el.scrollTo({ left: Math.max(0, px - 160), behavior: "smooth" });
+  }, [selected]);
+
   useEffect(() => {
     if (playTick === null || !wrap.current) return;
     const px = x(playTick), el = wrap.current;
@@ -34,6 +42,7 @@ export function PianoRoll({ score, fingers, flags, playTick, selected, onSelect,
         {Array.from({ length: hi - lo }, (_, i) => hi - i).filter((m) => m % 12 === 0).map((m) => (
           <g key={m}><line x1={0} x2={W} y1={y(m) + ROW} y2={y(m) + ROW} className="cline" /><text x={2} y={y(m) + ROW - 1} className="clabel">{noteName(m)}</text></g>
         ))}
+        {selBar && <rect x={x(selBar.start)} y={0} width={(selBar.expected / PPQ) * X_PER_Q} height={H} className="bar-mark" />}
         {score.bars.filter((b) => b.start + b.expected > fromTick).map((b) => (
           <g key={b.number}>
             {b.status === "needs-review" && <rect x={x(b.start)} y={0} width={(b.expected / PPQ) * X_PER_Q} height={H} className="review" />}

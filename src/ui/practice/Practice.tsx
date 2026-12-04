@@ -35,7 +35,6 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
   const [selected, setSelected] = useState<string | null>(null);
   const [playTick, setPlayTick] = useState<number | null>(null);
   const [mode, setMode] = useState<"preview" | "game" | "report">("preview");
-  const [view, setView] = useState<"sheet" | "roll">("sheet");
   // One comparison at a time, in one accent colour: what this layer adds, or fingers that change with hand size.
   const [mark, setMark] = useState<"added" | "size" | "none">("added");
   const compare = mark === "size", showAdded = mark === "added";
@@ -86,8 +85,8 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
   const sheetXml = useMemo(() => {
     if (!score || !chosen) return "";
     const inRange = { ...score, notes: score.notes.filter((n) => n.bar >= from && n.bar <= to), bars: score.bars.filter((b) => b.number >= from && b.number <= to) };
-    return toNotationXML(inRange, { shown: new Set(chosen.notes.map((n) => n.id)), fingers, highlight: new Set(sizeDiff.map((d) => d.n.id)), added });
-  }, [score, chosen, fingers, from, to, sizeDiff, added]);
+    return toNotationXML(inRange, { shown: new Set(chosen.notes.map((n) => n.id)), fingers, highlight: new Set(sizeDiff.map((d) => d.n.id)), added, selected });
+  }, [score, chosen, fingers, from, to, sizeDiff, added, selected]);
   const bars = score ? barReport(score) : null;
   const sel = selected ? ranged?.notes.find((n) => n.id === selected) : undefined;
 
@@ -172,10 +171,10 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
             {bars && bars.needsReview > 0 && <> · <span className="warn-inline">{bars.needsReview} bar{bars.needsReview > 1 ? "s" : ""} need review ({bars.reviewBars.slice(0, 6).join(", ")}{bars.reviewBars.length > 6 ? "…" : ""})</span></>}
             {bars && bars.repaired > 0 && <> · {bars.repaired} repaired automatically</>}
           </div>
-          <div className="viewtabs"><button className={view === "sheet" ? "on" : ""} onClick={() => setView("sheet")}>Sheet music</button><button className={view === "roll" ? "on" : ""} onClick={() => setView("roll")}>Piano roll</button>
-            <span className="muted">Black notes are this layer, with fingers. Grey notes are masked for now: they show where the full piece adds more.</span></div>
-          {view === "sheet" ? <SheetMusic xml={sheetXml} tick={playTick} fromTick={fromTick} /> : <PianoRoll score={chosen} added={added} fingers={fingers} flags={flags} playTick={playTick} selected={selected} onSelect={setSelected} fromTick={fromTick} />}
-          {view === "roll" && <div className="legend"><span className="sw R" /> right hand <span className="sw L" /> left hand <span className="sw flag" /> flagged before you play · numbers are fingers (1 = thumb) · click a note to change its finger</div>}
+          <p className="muted viewnote">Black notes are this layer, with fingers. Grey notes are masked for now: they show where the full piece adds more. Click a note on the piano roll, or any bar listed below, to mark it on both.</p>
+          <SheetMusic xml={sheetXml} tick={playTick} fromTick={fromTick} markBar={sel ? sel.bar - from + 1 : null} />
+          <PianoRoll score={chosen} added={added} fingers={fingers} flags={flags} playTick={playTick} selected={selected} onSelect={setSelected} fromTick={fromTick} />
+          <div className="legend"><span className="sw R" /> right hand <span className="sw L" /> left hand <span className="sw flag" /> flagged before you play · numbers are fingers (1 = thumb) · click a note to change its finger</div>
           {showAdded && level === 1 && <div className="layerdiff">Layer 1 is the starting point. Pick a higher layer to see what it adds.</div>}
           {showAdded && diff && (
             <div className="layerdiff">
@@ -183,7 +182,7 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
                 <>
                   <b>Layer {level} adds {diff.added.length} note{diff.added.length > 1 ? "s" : ""}</b> to layer {level - 1} (orange)
                   {diff.lengthChanged.length > 0 && <>, and {diff.lengthChanged.length} held note{diff.lengthChanged.length > 1 ? "s" : ""} go back to their written length</>}:
-                  <span className="diffbars">{diff.byBar.map((b) => <span key={b.bar}>bar {b.bar} <b>+{b.added}</b></span>)}</span>
+                  <span className="diffbars">{diff.byBar.map((b) => <button key={b.bar} className={`jump ${sel?.bar === b.bar ? "on" : ""}`} onClick={() => setSelected(diff.added.find((n) => n.bar === b.bar)!.id)}>bar {b.bar} <b>+{b.added}</b></button>)}</span>
                 </>
               )}
             </div>
@@ -193,7 +192,7 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
               {sizeDiff.length === 0 ? <span>Small and large hands use the same fingers in these bars.</span> : (
                 <>
                   <b>{sizeDiff.length} note{sizeDiff.length > 1 ? "s" : ""} change finger with hand size</b> (orange on the sheet; numbers shown for a {size} hand):
-                  <ul>{sizeDiff.slice(0, 10).map(({ n, small, large }) => <li key={n.id}>Bar {n.bar}, {noteName(n.midi, score.keyFifths)} ({n.hand === "L" ? "left" : "right"}): small <b>{small}</b>, large <b>{large}</b></li>)}</ul>
+                  <ul>{sizeDiff.slice(0, 10).map(({ n, small, large }) => <li key={n.id}><button className={`jump ${selected === n.id ? "on" : ""}`} onClick={() => setSelected(n.id)}>Bar {n.bar}, {noteName(n.midi, score.keyFifths)} ({n.hand === "L" ? "left" : "right"}): small <b>{small}</b>, large <b>{large}</b></button></li>)}</ul>
                 </>
               )}
             </div>
@@ -209,7 +208,7 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
           {flags.length > 0 && (
             <details className="flags" open={flags.length <= 6}>
               <summary>{flags.length} passage{flags.length > 1 ? "s" : ""} flagged before you play</summary>
-              <ul>{flags.filter((f, i) => flags.findIndex((g) => g.noteId === f.noteId && g.reason === f.reason) === i).slice(0, 12).map((f) => { const n = ranged.notes.find((x) => x.id === f.noteId)!; return <li key={f.noteId + f.reason}>Bar {n.bar}: {noteName(n.midi, score.keyFifths)}, {reasonText(f.reason)}</li>; })}</ul>
+              <ul>{flags.filter((f, i) => flags.findIndex((g) => g.noteId === f.noteId && g.reason === f.reason) === i).map((f) => ({ f, n: ranged.notes.find((x) => x.id === f.noteId)! })).sort((a, b) => a.n.start - b.n.start).slice(0, 12).map(({ f }) => f).map((f) => { const n = ranged.notes.find((x) => x.id === f.noteId)!; return <li key={f.noteId + f.reason}><button className={`jump ${selected === f.noteId ? "on" : ""}`} onClick={() => setSelected(f.noteId)}>Bar {n.bar}: {noteName(n.midi, score.keyFifths)}, {reasonText(f.reason)}</button></li>; })}</ul>
             </details>
           )}
           <div className="row">
