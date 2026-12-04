@@ -4,6 +4,21 @@
 
 🚀 **Try it:** https://rubatone.pages.dev
 
+## 📸 See it
+
+| | |
+|---|---|
+| ![Home screen: the keyboard mapping, one key for each finger](docs/images/home.png) | ![Practice screen: Nocturne at layer 4 with a small hand; flagged hard spots are outlined](docs/images/practice-layer4-small-hand.png) |
+| **Home.** Nine keys, one per finger, thumbs on Space. | **Practice.** Layer, hands and tempo in the top bar; the fingering on the sheet and the roll follows the hand size you pick. The dashed notes are flagged hard spots. |
+
+**Small hand against large hand, shown as a diff.** Pick "Fingers that change, small vs large hand" and Octave Climb marks the 8 notes whose finger differs in red-orange on the sheet. The sheet shows the small-hand fingers; a list under the controls gives both ("Bar 1, E5 (right): small 5, large 4"). The wide octaves are where the large hand switches to 1-4.
+
+![Octave Climb: the eight notes that change finger between a small and a large hand are marked in orange on the sheet](docs/images/hand-size-diff.png)
+
+**Rubbish in, polite refusal out.** A text PDF is stopped in the browser before anything is uploaded:
+
+![The sheet-music guard refusing a page of text](docs/images/upload-guard.png)
+
 ## 😖 The problem
 
 Learning a piece you love is blocked at every step:
@@ -78,21 +93,6 @@ flowchart LR
 | Chopin Nocturne Op. 9 No. 2 | Romantic | Middle-harder | bars 1-4 |
 | Clair de Lune | 20th century (1905) | Harder | bars 1-5 |
 | Octave Climb | Hand-size demo | Easy | 8 bars of octaves: a small hand plays 1-5 throughout, a large hand switches to 1-4 on the F♯, G♯ and A♯ octaves |
-
-### 📸 See it
-
-| | |
-|---|---|
-| ![Home screen: the keyboard mapping, one key for each finger](docs/images/home.png) | ![Practice screen: Nocturne at layer 4 with a small hand; flagged hard spots are outlined](docs/images/practice-layer4-small-hand.png) |
-| **Home.** Nine keys, one per finger, thumbs on Space. | **Practice.** Layer, hands and tempo in the top bar; the fingering on the sheet and the roll follows the hand size you pick. The dashed notes are flagged hard spots. |
-
-**Small hand against large hand, shown as a diff.** Pick "Fingers that change, small vs large hand" and Octave Climb marks the 8 notes whose finger differs in red-orange on the sheet. The sheet shows the small-hand fingers; a list under the controls gives both ("Bar 1, E5 (right): small 5, large 4"). The wide octaves are where the large hand switches to 1-4.
-
-![Octave Climb: the eight notes that change finger between a small and a large hand are marked in orange on the sheet](docs/images/hand-size-diff.png)
-
-**Rubbish in, polite refusal out.** A text PDF is stopped in the browser before anything is uploaded:
-
-![The sheet-music guard refusing a page of text](docs/images/upload-guard.png)
 
 ## 📥📤 What goes in and what comes out
 
