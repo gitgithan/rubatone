@@ -29,3 +29,14 @@ What is known:
 - Audiveris is not faster: a job waits for the slower engine.
 
 Next step for a real answer: the Mulan PDF is vector (music font Opus), so notehead positions against staff lines can be read from the PDF itself, giving ground truth without eyeballing. Then score each engine pitch by pitch, on whole pages and on cropped lines. Until then homr alone is the default.
+
+## Ground truth from the PDF itself
+
+[`experiments/vector_truth.py`](../experiments/vector_truth.py) reads every notehead's letter and octave from the vector PDF (music font glyph positions against the drawn staff lines; accidentals ignored). Run: `python -I experiments/vector_truth.py score.pdf PAGE reading.xml ...`.
+
+| Page | Noteheads in the PDF | homr right | homr + Audiveris chooser right |
+|---|---|---|---|
+| 1 | 338 | 69% | 68% |
+| 3 | 186 | 64% | 70% |
+
+Neither is clearly better, so **the service uses homr alone**. Both miss or misplace roughly a third of the notes on this dense score. Caveats: the script is new and its clef and position mapping is not independently verified, and it scores letter and octave only, so the true accuracy may differ. Page 2 was not scored.

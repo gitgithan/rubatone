@@ -25,7 +25,6 @@ Rubatone is built from parts that were never meant to meet:
 |---|---|---|
 | Printed sheet music | 19th-century engraving, scanned to PDF | Paper made for human eyes, not software |
 | A neural optical music recognizer (homr, ONNX) | Computer-vision research, Python | A heavy model that cannot run in a static web page |
-| A rule-based music reader (Audiveris, Java) | A 20-year-old open-source Java application | Desktop software, tried headless in a container beside the neural one (switched off, see docs/omr-comparison.md) |
 | Serverless containers (Modal) | Cloud batch computing | Starts a fresh machine per line of music, then vanishes |
 | A notation engraver (OpenSheetMusicDisplay) | Music publishing | Draws scores; knows nothing about games or hands |
 | A Viterbi fingering search | Speech recognition and algorithms research | Moved here to choose piano fingers |
@@ -220,7 +219,7 @@ flowchart LR
   E --> F["How it went: note that misses<br/>may be the keyboard"]
 ```
 
-How the two readers compare on a real score, and why only homr is on: [`docs/omr-comparison.md`](docs/omr-comparison.md).
+The homr and Audiveris comparison, and why only homr is used: [`docs/omr-comparison.md`](docs/omr-comparison.md).
 
 ## Tech stack
 
@@ -232,7 +231,7 @@ How the two readers compare on a real score, and why only homr is on: [`docs/omr
 | PDF | pdf.js (pdfjs-dist 6) | Page previews, cropping selected lines at 300 dpi |
 | Sound | Web Audio API, Salamander Grand Piano samples | Listening with a real piano sound, scheduled ahead for steady timing |
 | Storage | IndexedDB, localStorage | Saved scores and finger changes, settings and keyboard profile |
-| Score reading | homr 0.7.1 (ONNX), PyMuPDF, FastAPI, Python 3.11 | Optical music recognition and PDF rendering. Audiveris 5.11 is wired in but switched off (see `docs/omr-comparison.md`) |
+| Score reading | homr 0.7.1 (ONNX), PyMuPDF, FastAPI, Python 3.11 | Optical music recognition and PDF rendering. |
 | Compute | Modal | One container per line in parallel; web endpoint always warm; readers warm 20 minutes after use |
 | Hosting | Cloudflare Pages | Static site at rubatone.pages.dev |
 | Testing | Vitest, fast-check, pytest, Hypothesis, Playwright | Unit and property tests in both languages; browser checks |
@@ -278,7 +277,7 @@ echo "VITE_OMR_URL=https://<your-workspace>--rubatone-omr-web.modal.run" > .env.
 cd services/omr && python -m pytest          # service tests (pytest + hypothesis)
 ```
 
-The service accepts uploads only from `localhost` and `*.rubatone.pages.dev`. If you deploy the app under another name, add its address to `ALLOWED_ORIGINS` in `services/omr/app.py`. The web endpoint is always warm (about $5 a month); readers start on demand and stay warm for 20 minutes after use. Each line is read by homr. A second reader, Audiveris (AGPL, a separate program in its own container), is built in but switched off (`USE_AUDIVERIS` in `services/omr/app.py`): a user reported wrong notes on a real scan, and the automatic chooser checks timing, not pitch, so it cannot tell which reading is right. The cause is still being investigated. The service also refuses images with no five-line staff, and caps jobs per day and per address.
+The service accepts uploads only from `localhost` and `*.rubatone.pages.dev`. If you deploy the app under another name, add its address to `ALLOWED_ORIGINS` in `services/omr/app.py`. The web endpoint is always warm (about $5 a month); readers start on demand and stay warm for 20 minutes after use. Each line is read by homr. We also tried a second reader, Audiveris, beside it and measured both against the PDF itself; neither was better, so the service uses homr alone ([`docs/omr-comparison.md`](docs/omr-comparison.md)). The service also refuses images with no five-line staff, and caps jobs per day and per address.
 
 ## Project layout
 
@@ -286,7 +285,7 @@ The service accepts uploads only from `localhost` and `*.rubatone.pages.dev`. If
 src/core/      pure domain logic, no I/O: score parser, bar repair, layers, fingering, judge, report, notation, crop, staff detection, key combinations
 src/io/        browser I/O: audio sampler, OMR client, example pieces, saved scores (IndexedDB)
 src/ui/        React screens: practice, game, report, hand size, keyboard check, PDF picker, credits
-services/omr/  Modal service: PDF or line images in, MusicXML out (FastAPI, homr; Audiveris available but off)
+services/omr/  Modal service: PDF or line images in, MusicXML out (FastAPI + homr)
 tests/         unit and property tests; tests/fixtures holds machine-read scores, non-music PDFs and the shared staff-detector cases
 public/        demo pieces and piano samples, with attribution files
 .kiro/         steering, specs, bugfix specs, hooks, custom agents, skill, MCP settings
