@@ -4,6 +4,54 @@
 
 🚀 **Try it:** https://rubatone.pages.dev
 
+## 😖 The problem
+
+Learning a piece you love is blocked at every step:
+
+- **No piano nearby.** Students in dorms, people at work or travelling, families that cannot afford or fit an instrument.
+- **The score is too hard.** The piece you want is printed only as the full score. Easier arrangements cost money, rarely exist for less-known pieces, and are a different piece by the time they are simple enough.
+- **Fingering is missing or wrong for your hand.** Many editions print none, and editors finger for large adult hands. Small hands strain, and children and many adults build bad habits.
+- **Getting your own piece into an app is tedious.** Apps play their own catalogue; entering notes by hand takes hours.
+- **Practice gives no feedback.** Alone, you cannot tell whether you rush, drag, or always fail the same bar.
+
+## ✨ Features, and why you would use them
+
+| Pain point | Feature | How it solves it |
+|---|---|---|
+| "I only have the PDF, and typing the notes in would take all evening" | **PDF upload with line selection.** The pages are shown; drag over the lines you want. Each line is read by optical music recognition in its own container, all at the same time. | A few lines read in about 14 s instead of minutes, and you only pay attention to the passage you are learning. |
+| "I uploaded the wrong file and waited for nothing" | **Sheet-music guard.** A staff-line detector checks every selection in the browser before upload, and again on the server. | Text, photos and lined paper are refused at once, with a reason, and nothing is sent. |
+| "I don't want to upload the same score every time" | **Saved scores.** Each reading, and your finger changes, are kept in your browser. | Reopening the same PDF and lines is instant, and the score never leaves your device again. |
+| "The full score is too hard, and arrangements are a different piece" | **Four layers of the same piece**: tune plus held bass (about Grade 1), tune plus bass line (Grade 2), up to three notes per hand (Grade 3+), full score. Notes outside the layer stay on the sheet in grey; the notes each layer adds are outlined and listed by bar. | You learn the real piece from day one, and each layer adds notes to what your hands already know, rather than replacing it. |
+| "When I move up a level, all my fingering changes" | **Fingering computed once on the full score.** | A note keeps its finger in every layer, so practice at layer 1 carries over to layer 4. |
+| "Editions are fingered for big hands" | **Hand measurement and hand-sized fingering.** Measure your span against a credit card and real-size keys on screen; compare small and large hands side by side. | The fingering never asks for a stretch your hand cannot make. Octave Climb shows it: a small hand plays every octave 1-5, a large hand switches to 1-4 where that is easier. |
+| "I find out a passage is impossible only after failing it ten times" | **Flags before you play.** Stretches beyond your reach, big hand shifts, thumbs on black keys and finger crossings are listed; click one to mark its bar on the sheet and the roll. Override any finger and the neighbours are recomputed. | You see the hard spots first and decide how to finger them. |
+| "I don't know how it should sound slowly" | **Listen**, with a sampled concert grand. Change the layer or tempo while it plays; click anywhere on the sheet or the roll to jump there. | You hear exactly the version you are practising, at your speed, from the bar you are stuck on. |
+| "I have no piano" | **Play on the computer keyboard.** Falling notes in nine lanes, one per finger; held notes must be held; the sheet scrolls above; the other hand can play along. | Practise the fingering and rhythm anywhere you have a laptop. |
+| "My laptop drops keys and I think it was me" | **Keyboard check.** It records which key combinations your keyboard registers at once; the practice screen warns when a passage needs more, and the report says when a miss may be the keyboard. | Honest scoring: you are not blamed for your hardware, and you know which pieces your keyboard can handle. |
+| "I can't tell what I'm doing wrong" | **Report.** Timing per bar (early, late, hurried, dragged), accuracy, and at most three suggestions. | One clear next step instead of a wall of numbers. |
+| "I want to practise on a real piano, or give it to my teacher" | **Export.** Print or save as PDF, or download MusicXML, of the exact version being practised: layer, bars, hands and fingering, with a title saying which. | The easier, fingered version leaves the app and goes onto a music stand or into MuseScore. |
+
+| Demo piece | Era | Level | Excerpt |
+|---|---|---|---|
+| Minuet in G (BWV Anh. 114) | Baroque | Easy | bars 1-8 |
+| Moonlight Sonata, 1st movement | Classical | Middle | bars 1-6 |
+| Chopin Nocturne Op. 9 No. 2 | Romantic | Middle-harder | bars 1-4 |
+| Clair de Lune | 20th century (1905) | Harder | bars 1-5 |
+| Octave Climb | Hand-size demo | Easy | 8 bars of octaves: a small hand plays 1-5 throughout, a large hand switches to 1-4 on the F♯, G♯ and A♯ octaves |
+
+## 📥📤 What goes in and what comes out
+
+| You give it | You get back |
+|---|---|
+| A printed PDF score (up to 8 pages, a cost and time cap: every line is read by two engines), or one of the five demo pieces | The score as notation and a piano roll, in four difficulty layers |
+| Your hand size: small, medium or large, or measured on screen against a credit card | Fingering for every note, computed for that hand, with hard spots flagged |
+| Your choice of layer, bars, hands and tempo (30% to 200%) | Playback with a real piano sound, from any point you click |
+| Your play on the computer keyboard | Accuracy and timing per bar, and up to three things to practise next |
+| A keyboard check (hold keys together) | Which songs and passages your keyboard can play, and warnings where it cannot |
+| A click on Export | A printable PDF or a MusicXML file of your easier version, with fingering |
+
+Everything except reading a PDF runs in your browser. Uploaded images are read and then deleted; finished readings and your finger changes are saved only in your browser.
+
 ### 👻 Built with Kiro
 
 Kiro was not only an autocomplete here. It worked as the project's **reviewer, debugger, test writer and fixer**, in a loop that turns a suspicion into a failing property test, a bugfix spec, a fix, and a lesson every later run must obey.
@@ -33,54 +81,6 @@ Rubatone is built from parts that were never meant to meet:
 | The QWERTY keyboard | Typewriters | 9 keys and their electronics stand in for 88 piano keys and 10 fingers |
 
 The stitch that holds it together: each **finger** is one **computer key** (`A S D F` for left-hand fingers 5-2, `J K L ;` for right-hand fingers 2-5, Space for both thumbs). So the fingering engine decides which key you press, the game teaches the fingering a pianist would use, and a piece read from a photocopy ends up under your hands on a laptop.
-
-## 😖 The problem
-
-Learning a piece you love is blocked at every step:
-
-- **No piano nearby.** Students in dorms, people at work or travelling, families that cannot afford or fit an instrument.
-- **The score is too hard.** The piece you want is printed only as the full score. Easier arrangements cost money, rarely exist for less-known pieces, and are a different piece by the time they are simple enough.
-- **Fingering is missing or wrong for your hand.** Many editions print none, and editors finger for large adult hands. Small hands strain, and children and many adults build bad habits.
-- **Getting your own piece into an app is tedious.** Apps play their own catalogue; entering notes by hand takes hours.
-- **Practice gives no feedback.** Alone, you cannot tell whether you rush, drag, or always fail the same bar.
-
-## 📥📤 What goes in and what comes out
-
-| You give it | You get back |
-|---|---|
-| A printed PDF score (up to 8 pages, a cost and time cap: every line is read by two engines), or one of the five demo pieces | The score as notation and a piano roll, in four difficulty layers |
-| Your hand size: small, medium or large, or measured on screen against a credit card | Fingering for every note, computed for that hand, with hard spots flagged |
-| Your choice of layer, bars, hands and tempo (30% to 200%) | Playback with a real piano sound, from any point you click |
-| Your play on the computer keyboard | Accuracy and timing per bar, and up to three things to practise next |
-| A keyboard check (hold keys together) | Which songs and passages your keyboard can play, and warnings where it cannot |
-| A click on Export | A printable PDF or a MusicXML file of your easier version, with fingering |
-
-Everything except reading a PDF runs in your browser. Uploaded images are read and then deleted; finished readings and your finger changes are saved only in your browser.
-
-## ✨ Features, and why you would use them
-
-| Pain point | Feature | How it solves it |
-|---|---|---|
-| "I only have the PDF, and typing the notes in would take all evening" | **PDF upload with line selection.** The pages are shown; drag over the lines you want. Each line is read by optical music recognition in its own container, all at the same time. | A few lines read in about 14 s instead of minutes, and you only pay attention to the passage you are learning. |
-| "I uploaded the wrong file and waited for nothing" | **Sheet-music guard.** A staff-line detector checks every selection in the browser before upload, and again on the server. | Text, photos and lined paper are refused at once, with a reason, and nothing is sent. |
-| "I don't want to upload the same score every time" | **Saved scores.** Each reading, and your finger changes, are kept in your browser. | Reopening the same PDF and lines is instant, and the score never leaves your device again. |
-| "The full score is too hard, and arrangements are a different piece" | **Four layers of the same piece**: tune plus held bass (about Grade 1), tune plus bass line (Grade 2), up to three notes per hand (Grade 3+), full score. Notes outside the layer stay on the sheet in grey; the notes each layer adds are outlined and listed by bar. | You learn the real piece from day one, and each layer adds notes to what your hands already know, rather than replacing it. |
-| "When I move up a level, all my fingering changes" | **Fingering computed once on the full score.** | A note keeps its finger in every layer, so practice at layer 1 carries over to layer 4. |
-| "Editions are fingered for big hands" | **Hand measurement and hand-sized fingering.** Measure your span against a credit card and real-size keys on screen; compare small and large hands side by side. | The fingering never asks for a stretch your hand cannot make. Octave Climb shows it: a small hand plays every octave 1-5, a large hand switches to 1-4 where that is easier. |
-| "I find out a passage is impossible only after failing it ten times" | **Flags before you play.** Stretches beyond your reach, big hand shifts, thumbs on black keys and finger crossings are listed; click one to mark its bar on the sheet and the roll. Override any finger and the neighbours are recomputed. | You see the hard spots first and decide how to finger them. |
-| "I don't know how it should sound slowly" | **Listen**, with a sampled concert grand. Change the layer or tempo while it plays; click anywhere on the sheet or the roll to jump there. | You hear exactly the version you are practising, at your speed, from the bar you are stuck on. |
-| "I have no piano" | **Play on the computer keyboard.** Falling notes in nine lanes, one per finger; held notes must be held; the sheet scrolls above; the other hand can play along. | Practise the fingering and rhythm anywhere you have a laptop. |
-| "My laptop drops keys and I think it was me" | **Keyboard check.** It records which key combinations your keyboard registers at once; the practice screen warns when a passage needs more, and the report says when a miss may be the keyboard. | Honest scoring: you are not blamed for your hardware, and you know which pieces your keyboard can handle. |
-| "I can't tell what I'm doing wrong" | **Report.** Timing per bar (early, late, hurried, dragged), accuracy, and at most three suggestions. | One clear next step instead of a wall of numbers. |
-| "I want to practise on a real piano, or give it to my teacher" | **Export.** Print or save as PDF, or download MusicXML, of the exact version being practised: layer, bars, hands and fingering, with a title saying which. | The easier, fingered version leaves the app and goes onto a music stand or into MuseScore. |
-
-| Demo piece | Era | Level | Excerpt |
-|---|---|---|---|
-| Minuet in G (BWV Anh. 114) | Baroque | Easy | bars 1-8 |
-| Moonlight Sonata, 1st movement | Classical | Middle | bars 1-6 |
-| Chopin Nocturne Op. 9 No. 2 | Romantic | Middle-harder | bars 1-4 |
-| Clair de Lune | 20th century (1905) | Harder | bars 1-5 |
-| Octave Climb | Hand-size demo | Easy | 8 bars of octaves: a small hand plays 1-5 throughout, a large hand switches to 1-4 on the F♯, G♯ and A♯ octaves |
 
 ## 🤖 How Kiro built Rubatone
 
