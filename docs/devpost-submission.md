@@ -19,7 +19,7 @@ Rubatone turns a printed piano score into something you can practise on the comp
 - **Front end:** React, TypeScript and Vite, deployed on Cloudflare Pages. OpenSheetMusicDisplay draws the score, Web Audio plays Salamander piano samples, and the falling-note game runs on a canvas. All the musical logic (bar repair, layers, fingering, scoring, the staff detector) is pure TypeScript with no I/O.
 - **Fingering:** a Viterbi search over each hand's note groups, using a model of how far each finger pair can stretch for a small, medium or large hand.
 - **Score reading:** a Modal service runs the homr neural reader, one container per line of music, in parallel. The browser calls it directly, with origin checks and daily limits.
-- **Kiro was the reviewer, debugger and fixer.** Custom agents (`contract-auditor`, `pbt-verifier`) attacked the code against the specs. Each suspicion became a property test that failed on the old code, then a bugfix spec, then a fix with no test weakened. Hooks ran the fast tests on save and updated a lessons ledger at the end of each run, and Kiro drove the running app through Playwright MCP. The full record is in `docs/kiro.md` and `docs/bugs.md`.
+- **Kiro was the reviewer, debugger and fixer.** Custom agents (`contract-auditor`, `pbt-verifier`) attacked the code against the specs. Each suspicion became a property test that failed on the old code, then a bugfix spec, then a fix with no test weakened. Hooks ran the type check on every save and updated a lessons ledger at the end of each run, and Kiro drove the running app through Playwright MCP. The full record is in `docs/kiro.md` and `docs/bugs.md`.
 
 ## Challenges we ran into
 
@@ -50,3 +50,21 @@ Rubatone turns a printed piano score into something you can practise on the comp
 - **More than piano.** Because a key means "this finger" and not "this pitch", the same lanes could drive drums and other percussion, with a new mapping from score to lanes.
 - **More pieces and teachers.** A larger library of public-domain scores, and sharing a fingered version with a teacher.
 - **Phones and tablets,** with touch lanes instead of a keyboard, for people with no laptop either.
+
+## How the project meets the main technology requirement (Kiro)
+
+Kiro is used throughout Rubatone, and every use is in the repository under `.kiro/` and in `docs/kiro.md` (15 recorded contributions, each with evidence), `docs/bugs.md` and `docs/reviews/`. We ran Kiro through `kiro-cli` (non-interactive runs, one task each).
+
+| Kiro feature | What it does in Rubatone |
+|---|---|
+| **Specs** (`.kiro/specs/`) | `rubatone-core` holds the requirements in EARS style (R1 to R16), a design and a task list; `pdf-preview` is a second feature spec. Eleven bugfix specs (`fingering-step-skip`, `fingering-position-drift`, `fingering-octave-shift`, `bar-repair`, `sheet-music-guard`, `simile-triplets`, and others) each record current behaviour, expected behaviour, what must not change, and the root cause before any code is touched. Kiro wrote 9 of the 11. |
+| **Steering** (`.kiro/steering/`) | Standing instructions every run reads first: architecture, API contracts, testing rules, hackathon rules, a binding **lessons ledger** (L-14 to L-22, added by Kiro), and a visual QA checklist. Later runs cite which lesson changed what they did. |
+| **Custom agents** (`.kiro/agents/`) | `contract-auditor` is read-only and audits the code against the specs and contracts (two wave reviews, 32 findings). `pbt-verifier` writes property tests and may write only under `tests/` and `.kiro/specs/`. |
+| **Property-based testing (PBT)** | `pbt-verifier` wrote properties P1 to P4 for the fingering engine and predicted four counterexamples by tracing the code; running the tests confirmed them. They found bugs we had also seen by hand (a step up skipping a finger, a thumb reused across an octave leap). Properties use `fast-check` (TypeScript) and Hypothesis (Python), and a shared fixture keeps the TypeScript and Python staff detectors in step. |
+| **Hooks** (`.kiro/hooks/`) | `post-save-fast-check` type-checks on every save of a source file. `stop-wave-audit` runs when an agent finishes and makes it update the lessons ledger if it changed code. A third hook logs when the user or agent is active (it records no prompt text). |
+| **MCP** (`.kiro/settings/mcp.json`) | A Playwright MCP server lets Kiro open the running app, click through it and take screenshots. It produced `docs/reviews/qa-visual-kiro.md` and the screenshots in `docs/showcase/`. |
+| **Skill** (`.kiro/skills/wave-handoff`) | A handoff report template and test checklist used at the end of each implementation wave. |
+
+What this gave the project: the Kiro loop is spec, then agent, then a property test that fails on the old code, then a bugfix spec, then a fix with no test weakened, then hooks and the lessons ledger. More than 40 defects were found; Kiro fixed 25 of them itself. Kiro also fixed bugs found in our own user testing (triplets played wrongly, the sheet-music guard refusing real scores).
+
+Not used: Kiro Powers and Kiro Crew. We say so rather than list them.

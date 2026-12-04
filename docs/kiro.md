@@ -12,7 +12,7 @@ Kiro was run headless with `kiro-cli chat --no-interactive`, using custom agents
 | Specs | `.kiro/specs/rubatone-core/` | Requirements R1-R16 (EARS style), design, and a task list by wave. User feedback was added as R9-R16 during the build. |
 | Bugfix specs | `.kiro/specs/<bug>/bugfix.md` | Current, expected and unchanged behaviour, plus root cause, written before each fix. Kiro wrote 9 of the 11. |
 | Custom agents | `.kiro/agents/contract-auditor.json`, `pbt-verifier.json` | A read-only reviewer that checks code against the spec and contracts, and a property-test writer that turns suspected bugs into failing tests. |
-| Hooks | `.kiro/hooks/` | `post-save-fast-check` runs the fast tests on save. `stop-wave-audit` makes the agent update the lessons ledger at the end of a run. Kiro's fix runs report the hook prompting them, e.g. "I updated lessons-learned, which the hook asked for" (`logs/kiro-fingerfix.log`). |
+| Hooks | `.kiro/hooks/` | `post-save-fast-check` runs the type check (and the linter, where one is set up) on save. `stop-wave-audit` makes the agent update the lessons ledger at the end of a run. Kiro's fix runs report the hook prompting them, e.g. "I updated lessons-learned, which the hook asked for" (`logs/kiro-fingerfix.log`). |
 | Skill | `.kiro/skills/wave-handoff` | Hand-off checklist between waves. |
 | MCP | `.kiro/settings/mcp.json` | Playwright server, so Kiro can open the running app, click through it and screenshot it for visual QA. |
 

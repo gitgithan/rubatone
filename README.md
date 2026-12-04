@@ -180,7 +180,7 @@ flowchart LR
   Agent -->|"suspected defect"| Prop["Property test<br/>fast-check, Hypothesis<br/>fails on old code"]
   Prop --> Bugfix["Bugfix spec<br/>current, expected,<br/>unchanged, root cause"]
   Bugfix --> Fix["Fix<br/>no test weakened"]
-  Fix --> Hook["Hooks<br/>fast tests on save,<br/>ledger at end of run"]
+  Fix --> Hook["Hooks<br/>type check on save,<br/>ledger at end of run"]
   Hook --> Lesson["Lessons ledger<br/>L-14 to L-22"]
   Lesson -->|"binding on every later run"| Agent
   Fix --> QA["Visual QA<br/>Playwright over MCP"]
@@ -189,7 +189,7 @@ flowchart LR
 1. **Specs and steering.** Requirements R1-R16 (EARS style), a design and a task list in [`.kiro/specs/rubatone-core/`](.kiro/specs/rubatone-core/); steering files for architecture, contracts and testing that every Kiro run reads first. User feedback during the build became requirements R9-R16.
 2. **Custom agents.** [`contract-auditor`](.kiro/agents/contract-auditor.json) is read-only and checks the code against the specs and contracts. [`pbt-verifier`](.kiro/agents/pbt-verifier.json) turns a suspicion into a property test that must fail before anyone fixes anything.
 3. **Bugfix specs before code.** Kiro writes current, expected and unchanged behaviour and the root cause, then fixes the code without weakening any test.
-4. **Hooks.** `post-save-fast-check` runs the fast tests on every save; `stop-wave-audit` makes the agent update the lessons ledger before it finishes.
+4. **Hooks.** `post-save-fast-check` runs the type check (and the linter, where one is set up) on every save; `stop-wave-audit` makes the agent update the lessons ledger before it finishes.
 5. **The lessons ledger.** [`lessons-learned.md`](.kiro/steering/lessons-learned.md) is binding steering. Kiro added L-14 to L-22, and later runs record which lesson changed what they did.
 6. **MCP.** A Playwright server ([`.kiro/settings/mcp.json`](.kiro/settings/mcp.json)) lets Kiro open the running app, click through it and screenshot each screen. The checklist it follows is in [`.kiro/steering/visual-qa.md`](.kiro/steering/visual-qa.md), derived from the requirements and from user bug reports.
 
