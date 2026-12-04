@@ -1,0 +1,41 @@
+import type { RunReport } from "../../core/report";
+
+export function ReportView({ report, onRetry, onBack, onSlower }: { report: RunReport; onRetry: () => void; onBack: () => void; onSlower: () => void }) {
+  const r = report;
+  return (
+    <section className="panel report">
+      <h1>How it went</h1>
+      <div className="score-row">
+        <div className="big-score"><b>{r.score}</b><span>out of 100</span></div>
+        <div className="facts">
+          <div><b>{r.hit}</b> of {r.notes} notes played</div>
+          <div><b>{r.perfect}</b> right on the beat (within 50 ms)</div>
+          <div>{r.hurried.length ? <>Hurried in bar {r.hurried.join(", ")}</> : "No hurried bars"} · {r.dragged.length ? <>dragged in bar {r.dragged.join(", ")}</> : "no dragged bars"}</div>
+        </div>
+      </div>
+      <h3>Bar by bar</h3>
+      <div className="bars">
+        {r.bars.map((b) => {
+          const tempo = b.meanOffsetMs === null ? "" : b.meanOffsetMs < -40 ? "hurried" : b.meanOffsetMs > 40 ? "dragged" : "";
+          return (
+            <div key={b.bar} className={`bar ${tempo}`} title={`Bar ${b.bar}: ${b.hit}/${b.notes} notes${b.meanOffsetMs !== null ? `, average ${Math.round(b.meanOffsetMs)} ms ${b.meanOffsetMs < 0 ? "early" : "late"}` : ""}`}>
+              <div className="fill" style={{ height: `${b.accuracy}%`, background: b.accuracy >= 90 ? "#2e7d4f" : b.accuracy >= 70 ? "#c79a1e" : "#c2410c" }} />
+              <span>{b.bar}</span>
+              {tempo && <i>{tempo === "hurried" ? "«" : "»"}</i>}
+            </div>
+          );
+        })}
+      </div>
+      <p className="muted">Bar height is notes played. « hurried, » dragged (average more than 40 ms early or late).</p>
+      <h3>What to do next</h3>
+      {r.suggestions.length === 0 ? <p className="ok">Clean run. Try a fuller layer or a faster tempo.</p> : (
+        <ol className="suggest">{r.suggestions.map((s, i) => <li key={i}><span className="area">{s.area}</span>{s.text}</li>)}</ol>
+      )}
+      <div className="row">
+        <button className="primary" onClick={onRetry}>Play again</button>
+        <button onClick={onSlower}>Slow down 10% and review</button>
+        <button onClick={onBack}>Back to the score</button>
+      </div>
+    </section>
+  );
+}

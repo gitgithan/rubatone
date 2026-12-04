@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { HandSizeCheck } from "../handsize/HandSize";
 import { KeyCheck } from "../keycheck/KeyCheck";
+import { Practice } from "../practice/Practice";
 import { useSettings } from "./settings";
 
-type Route = "home" | "hand" | "keys";
-const routeOf = (h: string): Route => (h === "#/hand" ? "hand" : h === "#/keys" ? "keys" : "home");
+type Route = "home" | "hand" | "keys" | "practice";
+const routeOf = (h: string): Route => (h === "#/hand" ? "hand" : h === "#/keys" ? "keys" : h === "#/practice" ? "practice" : "home");
 
 export function App() {
   const [route, setRoute] = useState<Route>(routeOf(location.hash));
@@ -21,6 +22,7 @@ export function App() {
         <nav>
           <a href="#/hand" className={route === "hand" ? "on" : ""}>Hand size</a>
           <a href="#/keys" className={route === "keys" ? "on" : ""}>Keyboard check</a>
+          <a href="#/practice" className={route === "practice" ? "on" : ""}>Practise</a>
         </nav>
         <span className="chip">{settings.handSize ? `Hand: ${settings.handSize}` : "Hand size not set"}</span>
       </header>
@@ -28,6 +30,7 @@ export function App() {
         {route === "home" && <Home handSize={settings.handSize} />}
         {route === "hand" && <HandSizeCheck settings={settings} update={update} />}
         {route === "keys" && <KeyCheck />}
+        {route === "practice" && <Practice settings={settings} />}
       </main>
     </div>
   );
@@ -49,6 +52,12 @@ function Home({ handSize }: { handSize: string | null }) {
           <span className="step">2</span>
           <h2>Check your keyboard</h2>
           <p>Fingers play A S D F and J K L ; with both thumbs on Space. See whether your keyboard registers all nine together.</p>
+          <span className="go">Start →</span>
+        </a>
+        <a className="card" href="#/practice">
+          <span className="step">3</span>
+          <h2>Practise a piece</h2>
+          <p>Pick an example or upload a PDF. Start with fewer notes, see the fingering before you play, then play it and get a bar-by-bar report.</p>
           <span className="go">Start →</span>
         </a>
       </div>
