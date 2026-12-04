@@ -6,7 +6,7 @@ Evidence from the derisk spikes (Modal and a 2-core Codespace): the homr reader 
 ```
 Browser (Vite + React + TypeScript)           OMR service (Python, FastAPI)
   core/   pure logic, no I/O                    POST /omr  (PDF) -> job
-  ui/     score view, game, report              homr per page -> MusicXML
+  ui/     score view, game, report              homr + Audiveris per line, best kept
   io/     fetch, audio, keyboard adapters       runs on Modal (scale to zero)
   public/examples/*.musicxml (precomputed)      same code can run on a VM
 ```

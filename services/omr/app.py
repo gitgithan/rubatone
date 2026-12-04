@@ -1,4 +1,4 @@
-"""Rubatone OMR service on Modal: PDF in, one MusicXML per page out (homr)."""
+"""Rubatone OMR service on Modal: PDF or line images in, one MusicXML per image out (homr and Audiveris, best reading kept)."""
 
 
 import os
@@ -18,7 +18,7 @@ app = modal.App("rubatone-omr")
 PAGES = str(Path(__file__).parent / "pages.py")
 # Three images, so each container loads only what it needs:
 # light: the web endpoint and job coordinators (they only validate, spawn and wait);
-# render: PDF pages to PNG; reader: homr, with its model weights baked in so a fresh container does not
+# render: PDF pages to PNG; reader: homr (and Audiveris, below), with its model weights baked in so a fresh container does not
 # download them from GitHub before reading (`homr --init`).
 light = modal.Image.debian_slim(python_version="3.11").pip_install("fastapi[standard]", "python-multipart").add_local_file(PAGES, "/root/pages.py")
 render_image = modal.Image.debian_slim(python_version="3.11").pip_install("pymupdf").add_local_file(PAGES, "/root/pages.py")

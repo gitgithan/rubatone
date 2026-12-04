@@ -49,7 +49,7 @@ Learning a piece you love is blocked at every step:
 
 | You give it | You get back |
 |---|---|
-| A printed PDF score (up to 8 pages), or one of the five demo pieces | The score as notation and a piano roll, in four difficulty layers |
+| A printed PDF score (up to 8 pages, a cost and time cap: every line is read by two engines), or one of the five demo pieces | The score as notation and a piano roll, in four difficulty layers |
 | Your hand size: small, medium or large, or measured on screen against a credit card | Fingering for every note, computed for that hand, with hard spots flagged |
 | Your choice of layer, bars, hands and tempo (30% to 200%) | Playback with a real piano sound, from any point you click |
 | Your play on the computer keyboard | Accuracy and timing per bar, and up to three things to practise next |
@@ -126,12 +126,12 @@ Kiro also reports honestly where it disagrees. Asked to fix one triplet bar, it 
 
 | | |
 |---|---|
-| Kiro contributions recorded, each with evidence | 14 ([`docs/kiro.md`](docs/kiro.md)) |
+| Kiro contributions recorded, each with evidence | 15 ([`docs/kiro.md`](docs/kiro.md)) |
 | Review findings from the two spec audits | 32 ([`docs/reviews/`](docs/reviews/)) |
 | Defects fixed by Kiro itself | 25 |
 | Bugfix specs written by Kiro | 9 of 11 |
 | Lessons Kiro added to the binding ledger | 9 (L-14 to L-22) |
-| Tests now | 194 TypeScript (Vitest, fast-check) and 58 Python (pytest, Hypothesis) |
+| Tests now | 194 TypeScript (Vitest, fast-check) and 63 Python (pytest, Hypothesis) |
 
 Every defect, who found it and how it was fixed: [`docs/bugs.md`](docs/bugs.md).
 
@@ -220,6 +220,8 @@ flowchart LR
   E --> F["How it went: note that misses<br/>may be the keyboard"]
 ```
 
+Why two readers, and how they compare on a real score: [`docs/omr-comparison.md`](docs/omr-comparison.md).
+
 ## Tech stack
 
 | Layer | Technology | Used for |
@@ -284,7 +286,7 @@ The service accepts uploads only from `localhost` and `*.rubatone.pages.dev`. If
 src/core/      pure domain logic, no I/O: score parser, bar repair, layers, fingering, judge, report, notation, crop, staff detection, key combinations
 src/io/        browser I/O: audio sampler, OMR client, example pieces, saved scores (IndexedDB)
 src/ui/        React screens: practice, game, report, hand size, keyboard check, PDF picker, credits
-services/omr/  Modal service: PDF or line images in, MusicXML out (FastAPI, homr and Audiveris)
+services/omr/  Modal service: PDF or line images in, MusicXML out (FastAPI; homr and Audiveris read each line, the better reading is kept)
 tests/         unit and property tests; tests/fixtures holds machine-read scores, non-music PDFs and the shared staff-detector cases
 public/        demo pieces and piano samples, with attribution files
 .kiro/         steering, specs, bugfix specs, hooks, custom agents, skill, MCP settings
