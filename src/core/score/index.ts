@@ -55,7 +55,7 @@ function findFirst(item: Item, pred: (i: Item) => boolean): Item | undefined {
 
 const STEP: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
-interface RawNote { hand: Hand; midi: number; start: number; duration: number; voice: number }
+interface RawNote { hand: Hand; midi: number; start: number; duration: number; voice: number; tiedIn?: boolean }
 interface RawMeasure { notes: RawNote[]; written: number; ts?: TimeSignature }
 
 function parsePart(part: Item, partIndex: number, meta: { fifths?: number; ts?: TimeSignature; tempo?: number }): RawMeasure[] {
@@ -122,7 +122,8 @@ function parsePart(part: Item, partIndex: number, meta: { fifths?: number; ts?: 
           }
           if (found) { found.duration += dur; continue; }
         }
-        notes.push({ hand, midi, start, duration: dur, voice: Math.max(1, Math.trunc(num(child(el, "voice")) ?? 1)) });
+        // tiedIn: a tie that continues a note from an earlier bar; joined when bars are assembled.
+        notes.push({ hand, midi, start, duration: dur, voice: Math.max(1, Math.trunc(num(child(el, "voice")) ?? 1)), ...(tiedStop ? { tiedIn: true } : {}) });
       } else if (t === "sound" && meta.tempo === undefined) {
         const tp = Number(attr(el, "tempo"));
         if (Number.isFinite(tp) && tp > 0) meta.tempo = tp;
@@ -167,7 +168,12 @@ export function parseMusicXML(xml: string, title?: string): Score {
       const ok = written === expected || (i === 0 && written < expected && written > 0);
       bars.push({ number: i + 1, start: offset, expected, written, status: ok ? "ok" : "needs-review" });
       for (const r of rows) for (const n of r.notes) {
-        notes.push({ id: "", hand: n.hand, midi: n.midi, start: offset + n.start, duration: n.duration, bar: i + 1, voice: n.voice });
+        const start = offset + n.start;
+        if (n.tiedIn) { // join a note tied over the barline to the note it continues
+          const prev = notes.find((p) => p.hand === n.hand && p.midi === n.midi && p.start + p.duration === start);
+          if (prev) { prev.duration += n.duration; continue; }
+        }
+        notes.push({ id: "", hand: n.hand, midi: n.midi, start, duration: n.duration, bar: i + 1, voice: n.voice });
       }
       offset += written;
     }

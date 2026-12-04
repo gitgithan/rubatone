@@ -100,3 +100,21 @@ describe("edge cases", () => {
     expect(s.notes.map((n) => [n.midi, n.start, n.duration])).toEqual([[60, 0, 2 * PPQ], [64, 2 * PPQ, 2 * PPQ], [67, 2 * PPQ, 2 * PPQ]]);
   });
 });
+
+describe("ties across barlines (bugfix: score-tie-across-barline)", () => {
+  // Property: a note split anywhere into tied pieces, including over barlines, reads back as one note of the full length.
+  it("property: a long tied note reads back as one note", async () => {
+    const { toNotationXML } = await import("../../src/core/notation");
+    const { PPQ } = await import("../../src/core/types");
+    const fc = (await import("fast-check")).default;
+    fc.assert(fc.property(fc.integer({ min: 0, max: 15 }), fc.integer({ min: 1, max: 40 }), fc.integer({ min: 48, max: 84 }), (startQ8, lenQ8, midi) => {
+      const bar = 4 * PPQ, start = (startQ8 * PPQ) / 2, duration = (lenQ8 * PPQ) / 2, bars = Math.ceil((start + duration) / bar);
+      const score = { title: "t", timeSignature: { beats: 4, beatType: 4 }, keyFifths: 0, tempoBpm: 90,
+        notes: [{ id: "a", hand: "R" as const, midi, start, duration, bar: Math.floor(start / bar) + 1, voice: 1 }],
+        bars: Array.from({ length: bars }, (_, i) => ({ number: i + 1, start: i * bar, expected: bar, written: bar, status: "ok" as const })) };
+      const back = parseMusicXML(toNotationXML(score, { shown: new Set(["a"]), fingers: {} }));
+      expect(back.notes).toHaveLength(1);
+      expect(back.notes[0]).toMatchObject({ midi, start, duration });
+    }), { numRuns: 200, seed: 20261204 });
+  });
+});
