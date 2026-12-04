@@ -125,3 +125,7 @@ button.big { font-size: 1.05rem; padding: .75rem 1.3rem; }
 .bar i { position: absolute; top: 0; font: 700 14px system-ui; color: #b45309; font-style: normal; }
 .suggest { font-family: Georgia, serif; line-height: 1.6; }
 .suggest .area { font: 700 .7rem system-ui; text-transform: uppercase; letter-spacing: .06em; background: var(--accent-soft); color: var(--accent); padding: .1rem .45rem; border-radius: 6px; margin-right: .5rem; }
+.viewtabs { display: flex; gap: .4rem; align-items: center; margin: .6rem 0; flex-wrap: wrap; }
+.viewtabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.sheet { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: .4rem; max-height: 460px; overflow-y: auto; }
+.sheet.compact { max-height: 210px; margin-bottom: .6rem; }

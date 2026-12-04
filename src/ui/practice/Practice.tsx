@@ -12,6 +12,8 @@ import { Game } from "../game/Game";
 import { ReportView } from "../report/Report";
 import type { RunReport } from "../../core/report";
 import { PianoRoll, noteName, reasonText } from "./PianoRoll";
+import { SheetMusic } from "../sheet/SheetMusic";
+import { toNotationXML } from "../../core/notation";
 
 const LAYERS: { level: LayerLevel; label: string }[] = [
   { level: 1, label: "1 · Melody + bass" }, { level: 2, label: "2 · Melody + bass line" }, { level: 3, label: "3 · Up to 3 notes per hand" }, { level: 4, label: "4 · Full score" },
@@ -22,7 +24,7 @@ export function Practice({ settings }: { settings: Settings }) {
   const [score, setScore] = useState<Score | null>(null);
   const [loadMsg, setLoadMsg] = useState<string | null>(null);
   const [level, setLevel] = useState<LayerLevel>(1);
-  const [hands, setHands] = useState<HandChoice>("R");
+  const [hands, setHands] = useState<HandChoice>("both");
   const [speed, setSpeed] = useState(0.7);
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(8);
@@ -30,6 +32,7 @@ export function Practice({ settings }: { settings: Settings }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [playTick, setPlayTick] = useState<number | null>(null);
   const [mode, setMode] = useState<"preview" | "game" | "report">("preview");
+  const [view, setView] = useState<"sheet" | "roll">("sheet");
   const [report, setReport] = useState<RunReport | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
   const size = settings.handSize ?? "medium";
@@ -61,6 +64,12 @@ export function Practice({ settings }: { settings: Settings }) {
   const fingers = useMemo(() => ({ ...(fing?.L.fingers ?? {}), ...(fing?.R.fingers ?? {}) }), [fing]);
   const flags = useMemo(() => [...(fing?.L.flags ?? []), ...(fing?.R.flags ?? [])].filter((f) => chosen?.notes.some((n) => n.id === f.noteId)), [fing, chosen]);
   const fromTick = ranged?.bars[0]?.start ?? 0;
+  // Full score for the chosen bars, with the layer's notes (for the chosen hands) in ink and the rest masked in grey (R9.1).
+  const sheetXml = useMemo(() => {
+    if (!score || !chosen) return "";
+    const inRange = { ...score, notes: score.notes.filter((n) => n.bar >= from && n.bar <= to), bars: score.bars.filter((b) => b.number >= from && b.number <= to) };
+    return toNotationXML(inRange, { shown: new Set(chosen.notes.map((n) => n.id)), fingers });
+  }, [score, chosen, fingers, from, to]);
   const bars = score ? barReport(score) : null;
   const sel = selected ? ranged?.notes.find((n) => n.id === selected) : undefined;
 
@@ -103,7 +112,7 @@ export function Practice({ settings }: { settings: Settings }) {
   };
 
   if (mode === "game" && chosen && ranged) {
-    return <Game score={chosen} accompaniment={hands === "both" ? [] : ranged.notes.filter((n) => n.hand !== hands)} fingers={fingers} flags={flags} speed={speed} fromTick={fromTick}
+    return <Game score={chosen} sheetXml={sheetXml} accompaniment={hands === "both" ? [] : ranged.notes.filter((n) => n.hand !== hands)} fingers={fingers} flags={flags} speed={speed} fromTick={fromTick}
       onDone={(r) => { setReport(r); setMode("report"); }} onQuit={() => setMode("preview")} />;
   }
   if (mode === "report" && report) {
@@ -139,8 +148,10 @@ export function Practice({ settings }: { settings: Settings }) {
             {bars && bars.needsReview > 0 && <> · <span className="warn-inline">{bars.needsReview} bar{bars.needsReview > 1 ? "s" : ""} need review ({bars.reviewBars.slice(0, 6).join(", ")}{bars.reviewBars.length > 6 ? "…" : ""})</span></>}
             {bars && bars.repaired > 0 && <> · {bars.repaired} repaired automatically</>}
           </div>
-          <PianoRoll score={chosen} fingers={fingers} flags={flags} playTick={playTick} selected={selected} onSelect={setSelected} fromTick={fromTick} />
-          <div className="legend"><span className="sw R" /> right hand <span className="sw L" /> left hand <span className="sw flag" /> flagged before you play · numbers are fingers (1 = thumb) · click a note to change its finger</div>
+          <div className="viewtabs"><button className={view === "sheet" ? "on" : ""} onClick={() => setView("sheet")}>Sheet music</button><button className={view === "roll" ? "on" : ""} onClick={() => setView("roll")}>Piano roll</button>
+            <span className="muted">Black notes are this layer, with fingers. Grey notes are masked for now: they show where the full piece adds more.</span></div>
+          {view === "sheet" ? <SheetMusic xml={sheetXml} tick={playTick} fromTick={fromTick} /> : <PianoRoll score={chosen} fingers={fingers} flags={flags} playTick={playTick} selected={selected} onSelect={setSelected} fromTick={fromTick} />}
+          {view === "roll" && <div className="legend"><span className="sw R" /> right hand <span className="sw L" /> left hand <span className="sw flag" /> flagged before you play · numbers are fingers (1 = thumb) · click a note to change its finger</div>}
           {sel && (
             <div className="override">
               {noteName(sel.midi)} in bar {sel.bar}, {sel.hand === "L" ? "left" : "right"} hand. Finger:

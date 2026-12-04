@@ -4,17 +4,19 @@ import { KEYMAP } from "../../core/keymap";
 import { buildReport, type RunReport } from "../../core/report";
 import { PPQ, type FingeringFlag, type Note, type Score } from "../../core/types";
 import { audio, playNote } from "../../io/audio";
+import { SheetMusic } from "../sheet/SheetMusic";
 
 const LANES = ["KeyA", "KeyS", "KeyD", "KeyF", "Space", "KeyJ", "KeyK", "KeyL", "Semicolon"];
 const LEAD_IN = 3000, LANE_W = 78, H = 470, HIT_Y = 400, PX_PER_MS = 0.16;
 const COLORS = { L: "#2f5d8a", R: "#c2410c" } as const;
 
-export function Game({ score, accompaniment, fingers, flags, speed, fromTick, onDone, onQuit }: {
-  score: Score; accompaniment: Note[]; fingers: Record<string, number>; flags: FingeringFlag[]; speed: number; fromTick: number;
+export function Game({ score, sheetXml, accompaniment, fingers, flags, speed, fromTick, onDone, onQuit }: {
+  score: Score; sheetXml: string; accompaniment: Note[]; fingers: Record<string, number>; flags: FingeringFlag[]; speed: number; fromTick: number;
   onDone: (r: RunReport) => void; onQuit: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [running, setRunning] = useState(false);
+  const [sheetTick, setSheetTick] = useState<number | null>(null);
   const shift = (n: Note) => ({ ...n, start: n.start - fromTick });
   const targets = useMemo(() => targetsFromNotes(score.notes.map(shift), fingers, score.tempoBpm || 90, speed, LEAD_IN), [score, fingers, speed]);
   const noteBar = useMemo(() => Object.fromEntries(score.notes.map((n) => [n.id, n.bar])), [score]);
@@ -54,7 +56,8 @@ export function Game({ score, accompaniment, fingers, flags, speed, fromTick, on
     };
     addEventListener("keydown", down); addEventListener("keyup", up);
 
-    let raf = 0;
+    let raf = 0, lastSheet = -1e9;
+    const msPerTick = secPerTick * 1000;
     const draw = () => {
       const t = now(), cv = canvas.current, g = cv?.getContext("2d");
       if (cv && g) {
@@ -90,6 +93,7 @@ export function Game({ score, accompaniment, fingers, flags, speed, fromTick, on
         });
         if (t < LEAD_IN) { g.fillStyle = "rgba(31,29,26,.75)"; g.font = "700 48px system-ui"; g.textAlign = "center"; g.fillText(String(Math.ceil((LEAD_IN - t) / 1000)), (LANES.length * LANE_W) / 2, 180); }
       }
+      if (t - lastSheet > 120) { lastSheet = t; setSheetTick(t < LEAD_IN ? null : fromTick + (t - LEAD_IN) / msPerTick); }
       if (t > lastEnd + 1200) {
         for (const [, o] of open) events[o.idx]!.upMs ??= null;
         onDone(buildReport(judgeRun(targets, events), flags, noteBar));
@@ -105,6 +109,7 @@ export function Game({ score, accompaniment, fingers, flags, speed, fromTick, on
     <section className="panel game">
       <h1>Play: {score.title}</h1>
       <p>Press each key as its note reaches the line and <b>hold it</b> for the length of the bar. Thumbs share Space. {accompaniment.length > 0 && "The other hand plays along softly."} Esc to stop.</p>
+      <SheetMusic xml={sheetXml} tick={sheetTick} fromTick={fromTick} compact />
       <div className="game-stage">
         <canvas ref={canvas} width={LANES.length * LANE_W} height={H} />
         {!running && (
