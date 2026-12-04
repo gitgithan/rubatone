@@ -22,3 +22,13 @@ def test_every_error_code_has_a_status():
             if isinstance(n, ast.Call) and getattr(n.func, "id", "") in {"envelope", "PipelineError"}
             and n.args and isinstance(n.args[0], ast.Constant)}
     assert used <= codes, used - codes
+
+
+def test_upload_error_codes_have_a_status():
+    import sys
+    sys.path.insert(0, str(Path(__file__).parent))
+    from pages import UPLOAD_ERRORS
+
+    errors = next(n for n in APP.body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "ERRORS")
+    codes = {k.value for k in errors.value.keys}
+    assert {c.code for c in UPLOAD_ERRORS} <= codes

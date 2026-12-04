@@ -53,3 +53,42 @@ def test_size_limit():
     with pytest.raises(ValueError, match="limit"):
         validate_upload(b"%PDF-" + b"0" * 100, max_bytes=50)
     validate_upload(make_pdf(1))
+
+
+# Property: arbitrary bytes never crash the validators; they only raise UploadError (with a known code).
+from hypothesis import given, settings, strategies as st  # noqa: E402
+
+from pages import UPLOAD_ERRORS, UploadError, page_dpi  # noqa: E402
+
+
+@settings(max_examples=200, derandomize=True)
+@given(st.binary(max_size=2000))
+def test_arbitrary_bytes_only_raise_upload_errors(data):
+    for fn in (validate_upload, lambda d: render_pages(d, dpi=30)):
+        try:
+            fn(data)
+        except UploadError as e:
+            assert isinstance(e, UPLOAD_ERRORS)
+
+
+@settings(max_examples=200, derandomize=True)
+@given(st.floats(1, 20000), st.floats(1, 20000))
+def test_page_dpi_keeps_pixels_under_cap_or_rejects(w, h):
+    # Property: the chosen dpi never renders more than MAX_PIXELS, and never exceeds the requested dpi.
+    from pages import MAX_PIXELS, PageTooLarge
+
+    try:
+        d = page_dpi(w, h, 300)
+    except PageTooLarge:
+        return
+    assert d <= 300 and (w / 72 * d) * (h / 72 * d) <= MAX_PIXELS * 1.001
+
+
+def test_encrypted_has_its_own_code():
+    import fitz
+
+    doc = fitz.open()
+    doc.new_page()
+    with pytest.raises(UploadError) as e:
+        render_pages(doc.tobytes(encryption=fitz.PDF_ENCRYPT_AES_256, user_pw="x", owner_pw="y"), dpi=30)
+    assert e.value.code == "ENCRYPTED_PDF"

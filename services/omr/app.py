@@ -21,17 +21,25 @@ image = (
     .add_local_file(str(Path(__file__).parent / "pages.py"), "/root/pages.py")
 )
 
+# Stable error codes -> HTTP status. Mirrored in src/core/contracts.ts.
 ERRORS = {
     "NOT_PDF": 400,
+    "ENCRYPTED_PDF": 422,
     "TOO_LARGE": 413,
     "TOO_MANY_PAGES": 422,
+    "PAGE_TOO_LARGE": 422,
+    "RENDER_FAILED": 422,
     "OMR_FAILED": 502,
     "JOB_NOT_FOUND": 404,
+    "RATE_LIMITED": 429,
 }
+JOBS_PER_DAY = 200       # whole service; bounds Modal cost if the URL is abused
+JOBS_PER_IP_PER_DAY = 20
+ALLOWED_ORIGINS = r"https?://(localhost|127\.0\.0\.1)(:\d+)?|https://([a-z0-9-]+\.)?rubatone\.pages\.dev"
 
 
-def envelope(code: str, message: str, retryable: bool = False) -> dict:
-    return {"error": {"code": code, "message": message, "retryable": retryable}}
+def envelope(code: str, message: str, retryable: bool = False, details: dict | None = None) -> dict:
+    return {"error": {"code": code, "message": message, "details": details or {}, "retryable": retryable}}
 
 
 @app.function(image=image, cpu=2, memory=4096, timeout=600)
@@ -62,16 +70,19 @@ def run_pipeline(pdf: bytes, job: str | None = None) -> dict:
 
     When job is given, progress[job] holds {"pages": n, "done": k} while pages are read.
     """
-    from pages import validate_upload
+    from pages import UploadError, validate_upload
 
     try:
         validate_upload(pdf)
-    except ValueError as e:
-        raise PipelineError("TOO_LARGE" if "limit" in str(e) else "NOT_PDF", str(e))
+    except UploadError as e:
+        raise PipelineError(e.code, e.message)
     try:
         pngs = render.remote(pdf)
+    except UploadError as e:
+        raise PipelineError(e.code, e.message)
     except Exception as e:
-        raise PipelineError("TOO_MANY_PAGES" if "limit" in str(e) else "NOT_PDF", str(e))
+        print(f"render failed: {e!r}")  # server log only
+        raise PipelineError("RENDER_FAILED", "The PDF could not be turned into page images.")
     t0 = time.time()
     if job:
         progress[job] = {"pages": len(pngs), "done": 0}
@@ -82,7 +93,8 @@ def run_pipeline(pdf: bytes, job: str | None = None) -> dict:
             if job:
                 progress[job] = {"pages": len(pngs), "done": len(xmls)}
     except Exception as e:
-        raise PipelineError("OMR_FAILED", f"Could not read the score: {str(e)[:300]}", True)
+        print(f"read_page failed: {e!r}")  # server log only; never sent to clients
+        raise PipelineError("OMR_FAILED", "Could not read the score. Try a cleaner scan, or an example piece.", True)
     return {
         "pages": [{"page": i + 1, "musicxml": x} for i, x in enumerate(xmls)],
         "seconds": round(time.time() - t0, 1),
@@ -112,27 +124,54 @@ def web():
     from fastapi.responses import JSONResponse
 
     api = FastAPI()
-    api.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+    api.add_middleware(CORSMiddleware, allow_origin_regex=ALLOWED_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["content-type"])
 
     @api.post("/")
     async def submit(request: Request):
-        """Accept a PDF (raw body or multipart field "file") and start a job. Poll GET /jobs/{id}."""
+        """Accept a PDF as the raw body (or multipart field "file") and start a job. Poll GET /jobs/{id}."""
+        import datetime
         import uuid
 
-        from pages import validate_upload
+        from pages import MAX_BYTES, UploadError, validate_upload
 
+        def fail(code: str, message: str, retryable: bool = False):
+            return JSONResponse(envelope(code, message, retryable), status_code=ERRORS[code])
+
+        try:
+            declared = int(request.headers.get("content-length", "0"))
+        except ValueError:
+            declared = 0
+        if declared > MAX_BYTES + 64_000:
+            return fail("TOO_LARGE", f"The file is larger than {MAX_BYTES // 1_000_000} MB.")
         ctype = request.headers.get("content-type", "")
         if ctype.startswith("multipart/form-data"):
+            if not declared:
+                return fail("TOO_LARGE", "Send a Content-Length header.")
             form = await request.form()
             f = form.get("file")
             data = await f.read() if f is not None and hasattr(f, "read") else b""
         else:
-            data = await request.body()
+            buf = bytearray()
+            async for chunk in request.stream():  # cap while reading; never buffer an unbounded body
+                buf += chunk
+                if len(buf) > MAX_BYTES:
+                    return fail("TOO_LARGE", f"The file is larger than {MAX_BYTES // 1_000_000} MB.")
+            data = bytes(buf)
         try:
             validate_upload(data)
-        except ValueError as e:
-            code = "TOO_LARGE" if "limit" in str(e) else "NOT_PDF"
-            return JSONResponse(envelope(code, str(e)), status_code=ERRORS[code])
+        except UploadError as e:
+            return fail(e.code, e.message)
+
+        # Daily caps. The client IP header is set by Modal's proxy  # UNVERIFIED header name
+        day = datetime.date.today().isoformat()
+        ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?"))
+        total = await progress.get.aio(f"day:{day}") or 0
+        mine = await progress.get.aio(f"ip:{day}:{ip}") or 0
+        if total >= JOBS_PER_DAY or mine >= JOBS_PER_IP_PER_DAY:
+            return fail("RATE_LIMITED", "Too many scores read today. Please try again tomorrow, or use an example piece.", True)
+        await progress.put.aio(f"day:{day}", total + 1)
+        await progress.put.aio(f"ip:{day}:{ip}", mine + 1)
+
         job = uuid.uuid4().hex
         await progress.put.aio(job, {"pages": None, "done": 0})  # before spawn, so the job never overwrites newer progress
         call = await pipeline.spawn.aio(data, job)
@@ -142,6 +181,10 @@ def web():
     @api.get("/jobs/{job}")
     async def status(job: str):
         """Return {"status": "running", "pages", "done"} or {"status": "done", ...result} or an error envelope."""
+        import re
+
+        if not re.fullmatch(r"[0-9a-f]{32}", job):
+            return JSONResponse(envelope("JOB_NOT_FOUND", "No such job."), status_code=404)
         info = await progress.get.aio(job)
         if not info:
             return JSONResponse(envelope("JOB_NOT_FOUND", "No such job."), status_code=404)
@@ -153,7 +196,14 @@ def web():
         except TimeoutError:
             return {"status": "running", "pages": info.get("pages"), "done": info.get("done", 0)}
         except Exception as e:
-            return JSONResponse(envelope("OMR_FAILED", f"Could not read the score: {str(e)[:300]}", True), status_code=502)
+            print(f"job {job} result unavailable: {e!r}")  # server log only
+            return JSONResponse(envelope("OMR_FAILED", "The result is no longer available. Please upload again.", True), status_code=502)
+        # Done: forget the job (design: uploads are not kept beyond the job).
+        for k in (job, job + ":call"):
+            try:
+                await progress.pop.aio(k)
+            except Exception:  # already gone
+                pass
         if "error" in res:
             return JSONResponse(res, status_code=ERRORS.get(res["error"]["code"], 502))
         return {"status": "done", **res}
