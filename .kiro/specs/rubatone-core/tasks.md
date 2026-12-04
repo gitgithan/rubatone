@@ -9,11 +9,11 @@ Each task names its requirement and the directory it owns, so parallel tasks nev
 - [~] Audio transcription spike (stretch R7) on Modal. `spikes/audio-transcribe`
 
 ## Wave 1: pure core (parallel, one worktree each)
-- [ ] T1 Score model and MusicXML parser (R1.1). `src/core/score`. Round-trip property test, run on the homr outputs.
-- [ ] T2 Bar check and repair (R1.2). `src/core/bars`. Idempotence and "repaired bars add up" properties. Depends on T1 types only.
-- [ ] T3 Layers (R2). `src/core/layers`. Subset and bar-length properties.
-- [ ] T4 Fingering search and difficulty flags (R4.1 to R4.4). `src/core/fingering`. Properties listed in the design.
-- [ ] T5 OMR service on Modal (R1.1, R1.4). `services/omr`. Returns MusicXML per page; reports progress.
+- [x] T1 Score model and MusicXML parser (R1.1). `src/core/score`. Round-trip property test, run on the homr outputs.
+- [x] T2 Bar check and repair (R1.2). `src/core/bars`. Idempotence and "repaired bars add up" properties. Depends on T1 types only.
+- [x] T3 Layers (R2). `src/core/layers`. Subset and bar-length properties.
+- [x] T4 Fingering search and difficulty flags (R4.1 to R4.4). `src/core/fingering`. Properties listed in the design.
+- [x] T5 OMR service on Modal (R1.1, R1.4). `services/omr`. `POST /` returns a job id; `GET /jobs/{id}` reports pages done, then MusicXML per page. Deployed: https://han-qi91--rubatone-omr-web.us-east.modal.run
 
 Handoff after Wave 1: tests pass, a report per task, and the user reviews before anything is pushed.
 
