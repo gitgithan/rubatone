@@ -10,8 +10,8 @@ export const reasonText = (r: FingeringFlag["reason"]) => REASON[r];
 
 const X_PER_Q = 56, ROW = 8;
 
-export function PianoRoll({ score, fingers, flags, playTick, selected, onSelect, fromTick = 0, added }: {
-  added?: Set<string>; score: Score; fingers: Record<string, number>; flags: FingeringFlag[]; playTick: number | null;
+export function PianoRoll({ score, fingers, flags, playTick, selected, onSelect, fromTick = 0, added, onSeek }: {
+  added?: Set<string>; onSeek?: (tick: number) => void; score: Score; fingers: Record<string, number>; flags: FingeringFlag[]; playTick: number | null;
   selected: string | null; onSelect: (id: string) => void; fromTick?: number;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -38,7 +38,13 @@ export function PianoRoll({ score, fingers, flags, playTick, selected, onSelect,
 
   return (
     <div className="roll-wrap" ref={wrap}>
-      <svg width={W} height={H} className="roll">
+      <svg width={W} height={H} className={`roll ${onSeek ? "seekable" : ""}`}
+        onClick={(e) => {
+          // Click on empty space: play from there (a click on a note selects it instead).
+          if (!onSeek || (e.target as Element).closest(".note-g")) return;
+          const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
+          onSeek(Math.max(fromTick, Math.min(endTick, fromTick + ((px - 36) / X_PER_Q) * PPQ)));
+        }}>
         {Array.from({ length: hi - lo }, (_, i) => hi - i).filter((m) => m % 12 === 0).map((m) => (
           <g key={m}><line x1={0} x2={W} y1={y(m) + ROW} y2={y(m) + ROW} className="cline" /><text x={2} y={y(m) + ROW - 1} className="clabel">{noteName(m)}</text></g>
         ))}

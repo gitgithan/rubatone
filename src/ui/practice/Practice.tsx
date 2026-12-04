@@ -109,14 +109,30 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
   const spt = useRef(0.01);
   spt.current = 60 / (((ranged?.tempoBpm) || 90) * speed * PPQ);
 
-  const listen = () => {
+  // Where Listen starts: set by clicking the roll or the sheet; while playing, a click jumps there at once.
+  const [cue, setCue] = useState<number | null>(null);
+  useEffect(() => setCue(null), [score, from, to]);
+  const seek = (tick: number) => {
+    setCue(tick);
+    if (stopRef.current) listen(tick);
+  };
+  const seekBar = (rel: number, frac: number) => {
+    const b = ranged?.bars.find((x) => x.number === from + rel - 1);
+    if (!b || !chosen) return;
+    const raw = b.start + frac * b.expected;
+    // Snap to the nearest note start in that bar, so the click lands on a note, not between them.
+    const starts = chosen.notes.filter((n) => n.bar === b.number).map((n) => n.start);
+    seek(starts.length ? starts.reduce((best, s) => (Math.abs(s - raw) < Math.abs(best - raw) ? s : best)) : b.start);
+  };
+
+  const listen = (startAt?: number) => {
     if (!ranged) return;
     stop();
     const c = audio();
     const AHEAD = 0.25; // seconds scheduled ahead of the playhead
     const queued = new Map<string, { stop: () => void; at: number; endsAt: number }>();
     // The playhead is a musical clock: tick `t` at audio time `clock`, advancing at the current tempo.
-    let clock = c.currentTime + 0.15, t = fromTick, rate = spt.current, raf = 0;
+    let clock = c.currentTime + 0.15, t = startAt ?? cue ?? fromTick, rate = spt.current, raf = 0;
     const tick = () => {
       const now = c.currentTime, secPerTick = spt.current;
       if (now > clock) { t += (now - clock) / rate; clock = now; }
@@ -207,7 +223,7 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
         <div className="actions">
           {score && chosen ? (
             <>
-              {playTick === null ? <button onClick={listen}>▶ Listen</button> : <button onClick={stop}>■ Stop</button>}
+              {playTick === null ? <button onClick={() => listen()}>▶ Listen{cue !== null && cue > fromTick ? ` from bar ${ranged?.bars.find((b) => cue >= b.start && cue < b.start + b.expected)?.number ?? ""}` : ""}</button> : <button onClick={stop}>■ Stop</button>}
               <button className="primary" onClick={() => { stop(); setMode("game"); }}>Play on the keyboard →</button>
             </>
           ) : <span className="muted">Pick a piece</span>}
@@ -266,9 +282,9 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
             {bars && bars.repaired > 0 && <> · {bars.repaired} repaired automatically</>}
           </div>
           <p className="muted viewnote">Black notes are this layer, with fingers. Grey notes are masked for now: they show where the full piece adds more. Click a note on the piano roll, or any bar listed below, to mark it on both.</p>
-          <SheetMusic xml={sheetXml} tick={playTick} fromTick={fromTick} markBar={sel ? sel.bar - from + 1 : null} />
-          <PianoRoll score={chosen} added={added} fingers={fingers} flags={flags} playTick={playTick} selected={selected} onSelect={setSelected} fromTick={fromTick} />
-          <div className="legend"><span className="sw R" /> right hand <span className="sw L" /> left hand <span className="sw flag" /> flagged before you play · numbers are fingers (1 = thumb) · click a note to change its finger</div>
+          <SheetMusic xml={sheetXml} tick={playTick ?? cue} fromTick={fromTick} markBar={sel ? sel.bar - from + 1 : null} onSeekBar={seekBar} />
+          <PianoRoll score={chosen} added={added} fingers={fingers} flags={flags} playTick={playTick ?? cue} selected={selected} onSelect={setSelected} fromTick={fromTick} onSeek={seek} />
+          <div className="legend"><span className="sw R" /> right hand <span className="sw L" /> left hand <span className="sw flag" /> flagged before you play · numbers are fingers (1 = thumb) · click a note to change its finger · click anywhere else on the sheet or the roll to play from there</div>
           {showAdded && level === 1 && <div className="layerdiff">Layer 1 is the starting point. Pick a higher layer to see what it adds.</div>}
           {showAdded && diff && (
             <div className="layerdiff">

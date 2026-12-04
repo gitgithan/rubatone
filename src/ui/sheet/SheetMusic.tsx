@@ -4,7 +4,7 @@ import { PPQ } from "../../core/types";
 
 /** Renders notation MusicXML (R10.1) and moves a cursor to `tick` (R10.3). `fromTick` is the tick of the first bar shown. */
 /** `markBar` (1-based, counted from the first bar shown) is shaded and scrolled into view. */
-export function SheetMusic({ xml, tick, fromTick, compact = false, markBar = null }: { xml: string; tick: number | null; fromTick: number; compact?: boolean; markBar?: number | null }) {
+export function SheetMusic({ xml, tick, fromTick, compact = false, markBar = null, onSeekBar }: { xml: string; tick: number | null; fromTick: number; compact?: boolean; markBar?: number | null; onSeekBar?: (bar: number, fraction: number) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const osmd = useRef<OpenSheetMusicDisplay | null>(null);
   const [ready, setReady] = useState(false);
@@ -70,10 +70,27 @@ export function SheetMusic({ xml, tick, fromTick, compact = false, markBar = nul
     }
   }, [tick, ready, fromTick]);
 
+  // Click on the sheet: find the bar under the pointer (1-based, counted from the first bar shown) and how far across it.
+  const onClick = (e: React.MouseEvent) => {
+    const o = osmd.current, svg = host.current?.querySelector("svg");
+    if (!onSeekBar || !o || !svg) return;
+    const r = svg.getBoundingClientRect(), u = 10 * o.zoom;
+    const px = e.clientX - r.left, py = e.clientY - r.top;
+    const list = o.GraphicSheet?.MeasureList ?? [];
+    for (let i = 0; i < list.length; i++) {
+      const boxes = (list[i] ?? []).filter(Boolean).map((m) => m!.PositionAndShape);
+      if (boxes.length === 0) continue;
+      const x = boxes[0]!.AbsolutePosition.x * u, w = boxes[0]!.Size.width * u;
+      const top = Math.min(...boxes.map((b) => b.AbsolutePosition.y)) * u - 3.5 * u;
+      const bottom = Math.max(...boxes.map((b) => b.AbsolutePosition.y + b.Size.height)) * u + 3.5 * u;
+      if (px >= x && px <= x + w && py >= top && py <= bottom) { onSeekBar(i + 1, (px - x) / w); return; }
+    }
+  };
+
   return (
-    <div className={`sheet ${compact ? "compact" : ""}`}>
+    <div className={`sheet ${compact ? "compact" : ""} ${onSeekBar ? "seekable" : ""}`}>
       {err && <p className="warn">{err}</p>}
-      <div ref={host} />
+      <div ref={host} onClick={onClick} />
     </div>
   );
 }
