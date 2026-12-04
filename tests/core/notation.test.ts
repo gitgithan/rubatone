@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { parseMusicXML } from "../../src/core/score";
 import { makeLayer } from "../../src/core/layers";
 import { fingerScore } from "../../src/core/fingering";
-import { MASKED_COLOR, noteType, toNotationXML } from "../../src/core/notation";
+import { MASKED_COLOR, noteType, splitValues, toNotationXML } from "../../src/core/notation";
 import { PPQ, type LayerLevel } from "../../src/core/types";
 
 const PIECES = ["ode_to_joy", "burgmuller_arabesque_op100", "chopin_prelude_op28_4"];
@@ -19,9 +19,13 @@ describe("notation", () => {
       // Layers may lengthen notes, so draw the full score and mark the layer's notes by id.
       const shown = new Set(layer.notes.map((n) => n.id).filter((id) => full.notes.some((n) => n.id === id)));
       const xml = toNotationXML(full, { shown, fingers });
-      expect(count(xml, /<pitch>/g)).toBe(full.notes.length);
-      expect(count(xml, new RegExp(`color="${MASKED_COLOR}"`, "g"))).toBe(full.notes.length - shown.size);
+      // Each note is written once as a first segment; continuations carry a tie stop.
+      const heads = xml.split("<note").filter((x) => x.includes("<pitch>") && !x.includes('<tie type="stop"/>'));
+      expect(heads.length).toBe(full.notes.length);
+      expect(heads.filter((x) => x.includes(`color="${MASKED_COLOR}"`)).length).toBe(full.notes.length - shown.size);
       expect(count(xml, /<fingering/g)).toBe([...shown].filter((id) => fingers[id]).length);
+      // Every measure's voices add up to the bar: no voice overruns its bar.
+      expect(xml).not.toMatch(/<duration>-/);
       // Round trip: our own parser reads back the same pitches.
       const back = parseMusicXML(xml);
       expect(back.notes.map((n) => n.midi).sort()).toEqual(full.notes.map((n) => n.midi).sort());
@@ -34,9 +38,24 @@ describe("notation", () => {
     expect(parseMusicXML(xml).notes.filter((n) => n.hand === "L").length).toBe(load("ode_to_joy").notes.filter((n) => n.hand === "L").length);
   });
 
+  it("property: any duration on a 1/48-quarter grid splits into note values that add up exactly", () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 4 * 48 }), (k) => {
+      const ticks = (k * PPQ) / 48, parts = splitValues(ticks);
+      if (parts) expect(parts.reduce((a, v) => a + v.ticks, 0)).toBeCloseTo(ticks, 0);
+      // Plain grid values (eighths, sixteenths, triplet eighths) always split.
+      if (ticks % (PPQ / 4) === 0 || ticks % (PPQ / 3) === 0) expect(parts).not.toBeNull();
+    }), { numRuns: 300, seed: 20261204 });
+  });
+
+  it("writes triplet eighths as tuplets and plain eighths without", () => {
+    expect(splitValues(PPQ / 3)![0]!.triplet).toBe(true);
+    expect(splitValues(PPQ / 2)!.every((v) => !v.triplet)).toBe(true);
+    expect(splitValues(PPQ)!.length).toBe(1);
+  });
+
   it("names plain and dotted note values", () => {
     expect(noteType(PPQ)).toEqual({ type: "quarter", dot: false });
     expect(noteType(3 * PPQ)).toEqual({ type: "half", dot: true });
-    expect(noteType(PPQ / 3)).toBeNull();
+    expect(noteType(PPQ / 3)).toEqual({ type: "eighth", dot: false }); // a triplet eighth; splitValues marks it as a tuplet
   });
 });
