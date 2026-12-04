@@ -38,6 +38,11 @@ describe("notation", () => {
     }), { numRuns: 12, seed: 20261204 });
   });
 
+  it("a left hand above middle C gets a treble clef (Clair de Lune), a low one keeps bass clef (Ode to Joy)", () => {
+    expect(toNotationXML(load("clair_de_lune"), { shown: new Set(), fingers: {} })).toContain('<clef number="2"><sign>G</sign>');
+    expect(toNotationXML(load("ode_to_joy"), { shown: new Set(), fingers: {} })).toContain('<clef number="2"><sign>F</sign>');
+  });
+
   it("left hand goes on the bass clef staff", () => {
     const xml = toNotationXML(load("ode_to_joy"), { shown: new Set(), fingers: {} });
     expect(xml).toContain('<clef number="2"><sign>F</sign>');

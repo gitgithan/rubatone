@@ -174,14 +174,14 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
               {sizeDiff.length === 0 ? <span>Small and large hands use the same fingers in these bars.</span> : (
                 <>
                   <b>{sizeDiff.length} note{sizeDiff.length > 1 ? "s" : ""} change finger with hand size</b> (orange on the sheet; numbers shown for a {size} hand):
-                  <ul>{sizeDiff.slice(0, 10).map(({ n, small, large }) => <li key={n.id}>Bar {n.bar}, {noteName(n.midi)} ({n.hand === "L" ? "left" : "right"}): small <b>{small}</b>, large <b>{large}</b></li>)}</ul>
+                  <ul>{sizeDiff.slice(0, 10).map(({ n, small, large }) => <li key={n.id}>Bar {n.bar}, {noteName(n.midi, score.keyFifths)} ({n.hand === "L" ? "left" : "right"}): small <b>{small}</b>, large <b>{large}</b></li>)}</ul>
                 </>
               )}
             </div>
           )}
           {sel && (
             <div className="override">
-              {noteName(sel.midi)} in bar {sel.bar}, {sel.hand === "L" ? "left" : "right"} hand. Finger:
+              {noteName(sel.midi, score.keyFifths)} in bar {sel.bar}, {sel.hand === "L" ? "left" : "right"} hand. Finger:
               {[1, 2, 3, 4, 5].map((f) => <button key={f} className={fingers[sel.id] === f ? "primary" : ""} onClick={() => setFixed((x) => ({ ...x, [sel.id]: f }))}>{f}</button>)}
               {fixed[sel.id] && <button onClick={() => setFixed(({ [sel.id]: _drop, ...rest }) => rest)}>Back to suggested</button>}
               <span className="muted">Neighbouring fingers are recomputed around your choice.</span>
@@ -190,7 +190,7 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
           {flags.length > 0 && (
             <details className="flags" open={flags.length <= 6}>
               <summary>{flags.length} passage{flags.length > 1 ? "s" : ""} flagged before you play</summary>
-              <ul>{flags.slice(0, 12).map((f) => { const n = ranged.notes.find((x) => x.id === f.noteId)!; return <li key={f.noteId + f.reason}>Bar {n.bar}: {noteName(n.midi)}, {reasonText(f.reason)}</li>; })}</ul>
+              <ul>{flags.filter((f, i) => flags.findIndex((g) => g.noteId === f.noteId && g.reason === f.reason) === i).slice(0, 12).map((f) => { const n = ranged.notes.find((x) => x.id === f.noteId)!; return <li key={f.noteId + f.reason}>Bar {n.bar}: {noteName(n.midi, score.keyFifths)}, {reasonText(f.reason)}</li>; })}</ul>
             </details>
           )}
           <div className="row">

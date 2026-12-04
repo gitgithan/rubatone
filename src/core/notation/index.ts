@@ -76,6 +76,9 @@ export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASK
     for (const v of parts) o.push(`<note${visible ? "" : ' print-object="no"'}><rest/><duration>${Math.round(v.ticks)}</duration><voice>${voice}</voice>${valueXml(v)}<staff>${staff}</staff></note>`);
   };
   o.push(`<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name></part-name></score-part></part-list><part id="P1">`);
+  // Clef per staff from its range: a left hand playing above middle C reads better in treble clef.
+  const median = (h: "L" | "R") => { const m = score.notes.filter((n) => n.hand === h).map((n) => n.midi).sort((a, b) => a - b); return m.length ? m[m.length >> 1]! : h === "R" ? 72 : 48; };
+  const clef = (h: "L" | "R") => (median(h) >= 57 ? "<sign>G</sign><line>2</line>" : "<sign>F</sign><line>4</line>");
   score.bars.forEach((bar, bi) => {
     // A bar ends where the next one starts (machine-read bars can be short), so windows never overlap.
     const next = score.bars[bi + 1];
@@ -84,7 +87,7 @@ export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASK
     o.push(`<measure number="${bar.number}">`);
     if (bi === 0) {
       o.push(`<attributes><divisions>${PPQ}</divisions><key><fifths>${score.keyFifths}</fifths></key><time><beats>${score.timeSignature.beats}</beats><beat-type>${score.timeSignature.beatType}</beat-type></time><staves>2</staves>`
-        + `<clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>`);
+        + `<clef number="1">${clef("R")}</clef><clef number="2">${clef("L")}</clef></attributes>`);
     }
     (["R", "L"] as const).forEach((hand, hi) => {
       const staff = hi + 1;

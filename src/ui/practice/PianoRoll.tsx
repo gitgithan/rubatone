@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import { PPQ, type FingeringFlag, type Score } from "../../core/types";
 
-const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-export const noteName = (m: number) => `${NAMES[m % 12]}${Math.floor(m / 12) - 1}`;
+const SHARPS = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+const FLATS = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
+/** Note name spelled for the key: flats in flat keys (keyFifths < 0), sharps otherwise. */
+export const noteName = (m: number, keyFifths = 0) => `${(keyFifths < 0 ? FLATS : SHARPS)[m % 12]}${Math.floor(m / 12) - 1}`;
 const REASON: Record<FingeringFlag["reason"], string> = { stretch: "stretch beyond your reach", shift: "hand shift over an octave", crossing: "finger crossing", "thumb-on-black": "thumb on a black key" };
 export const reasonText = (r: FingeringFlag["reason"]) => REASON[r];
 
