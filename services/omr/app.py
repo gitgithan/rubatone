@@ -43,6 +43,9 @@ audiveris_image = (
 # Keep one reader always warm only when deployed with READER_WARM=1 (e.g. while recording a demo); otherwise readers
 # stay warm for 20 minutes after their last use, so only the first reading of a session starts cold.
 READER_WARM = int(os.environ.get("READER_WARM", "0"))
+# Off: on the Mulan score the two engines disagree on about half of the pitches, and the chooser only checks that bars
+# add up in time, not that pitches are right, so Audiveris readings could win and be worse. See docs/omr-comparison.md.
+USE_AUDIVERIS = False
 AUDIVERIS_WAIT = 150  # seconds from the start of a job that Audiveris is given before homr alone is used
 
 # Stable error codes -> HTTP status. Mirrored in src/core/contracts.ts.
@@ -90,7 +93,7 @@ def read_page(png: bytes) -> str:
     return hits[0].read_text(encoding="utf-8", errors="replace")
 
 
-@app.function(image=audiveris_image, cpu=2, memory=4096, timeout=300, scaledown_window=1200, min_containers=READER_WARM)
+@app.function(image=audiveris_image, cpu=2, memory=4096, timeout=300, scaledown_window=1200, min_containers=READER_WARM if USE_AUDIVERIS else 0)
 def read_audiveris(png: bytes) -> str:
     """Run Audiveris on one image and return MusicXML text, or "" if it found no staves or failed."""
     import io
@@ -162,7 +165,7 @@ def read_all(pngs: list[bytes], job: str | None = None, selections: bool = True)
     if job:
         progress[job] = {"pages": len(pngs), "done": 0}
     homr = [read_page.spawn(p) for p in pngs]
-    audi = [read_audiveris.spawn(p) for p in pngs]
+    audi = [read_audiveris.spawn(p) for p in pngs] if USE_AUDIVERIS else []
     xmls: list[str] = []
     engines: list[str] = []
     crashed = 0
@@ -172,11 +175,12 @@ def read_all(pngs: list[bytes], job: str | None = None, selections: bool = True)
         except Exception as e:
             print(f"read_page failed: {e!r}")  # server log only; never sent to clients
             h, crashed = "", crashed + 1
-        try:
-            a = audi[i].get(timeout=max(1.0, AUDIVERIS_WAIT - (time.time() - t0)))
-        except Exception as e:
-            print(f"audiveris late or failed: {e!r}")
-            a = ""
+        a = ""
+        if USE_AUDIVERIS:
+            try:
+                a = audi[i].get(timeout=max(1.0, AUDIVERIS_WAIT - (time.time() - t0)))
+            except Exception as e:
+                print(f"audiveris late or failed: {e!r}")
         best = choose_reading([h, a])
         xmls.append(best)
         engines.append("homr" if best == h and best else "audiveris" if best else "none")

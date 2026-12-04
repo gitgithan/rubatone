@@ -18,13 +18,14 @@ Findings so far:
 
 Reproduce: run Audiveris unmodified on Modal from its Ubuntu 24.04 .deb. Extract it with `dpkg-deb -x` (its post-install script fails without a desktop) and add `libgtk-3-0t64`, which it loads even in `-batch` mode. Then run `Audiveris -batch -export -output out page.png`. Not yet done: per-line comparison, wiring Audiveris into the service, and this write-up's final numbers.
 
-## Result: both engines in the service (deployed)
+## Result: tried in the service, then switched off
 
-Each image is read by both engines in parallel and `choose_reading` keeps the better one. On two full pages of the test score, warm, the service took about 23 s, and the chosen readings beat homr alone:
+Both engines ran in parallel on every line and `choose_reading` kept the one whose bars add up best. It was deployed and then switched off (`USE_AUDIVERIS = False`) after the user saw many wrong notes on their own Mulan scan.
 
-| Page | Bars not adding up, homr alone | Bars not adding up, chosen | Notes, homr alone | Notes, chosen |
-|---|---|---|---|---|
-| 1 | 7 | 5 | 347 | 346 |
-| 3 | 3 | 2 | 183 | 210 |
+What went wrong, and why:
+- **The chooser measures the wrong thing.** It counts bars whose voices add up to the time signature. That says nothing about whether the pitches are right. A reading can fill every bar and still have wrong notes.
+- **The engines disagree a lot.** Comparing the chosen readings with homr's on the same pages, only 52% (page 1) and 31% (page 3) of the pitches matched. Both cannot be right, and nothing in the chooser can say which is.
+- **My first write-up overclaimed.** I reported "fewer bars needing review" as "better accuracy". That figure was a proxy and I never checked notes against the printed page.
+- **Audiveris is not faster**, since a job waits for the slower engine.
 
-Audiveris is not faster than homr: a job takes as long as the slower engine. If Audiveris is late (limit 150 s) or fails, homr's reading is used alone.
+To use Audiveris properly you need ground truth: transcribe one page by hand, compare pitch by pitch, and choose per page on that. Until then homr alone is the default.

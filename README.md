@@ -159,7 +159,7 @@ flowchart TB
   subgraph Modal["Score-reading service: services/omr, Modal"]
     Web["app.py web endpoint<br/>FastAPI, always warm"]
     Render["render<br/>PyMuPDF"]
-    Readers["homr and Audiveris, in parallel per line<br/>pages.py staff check; best reading kept"]
+    Readers["homr, in parallel per line<br/>pages.py staff check first"]
   end
 
   UI -->|"calls"| Core
@@ -220,7 +220,7 @@ flowchart LR
   E --> F["How it went: note that misses<br/>may be the keyboard"]
 ```
 
-Why two readers, and how they compare on a real score: [`docs/omr-comparison.md`](docs/omr-comparison.md).
+How the two readers compare on a real score, and why only homr is on: [`docs/omr-comparison.md`](docs/omr-comparison.md).
 
 ## Tech stack
 
@@ -232,7 +232,7 @@ Why two readers, and how they compare on a real score: [`docs/omr-comparison.md`
 | PDF | pdf.js (pdfjs-dist 6) | Page previews, cropping selected lines at 300 dpi |
 | Sound | Web Audio API, Salamander Grand Piano samples | Listening with a real piano sound, scheduled ahead for steady timing |
 | Storage | IndexedDB, localStorage | Saved scores and finger changes, settings and keyboard profile |
-| Score reading | homr 0.7.1 (ONNX) and Audiveris 5.11 (Java), PyMuPDF, FastAPI, Python 3.11 | Two optical music recognition engines; the reading whose bars add up wins. PDF rendering |
+| Score reading | homr 0.7.1 (ONNX), PyMuPDF, FastAPI, Python 3.11 | Optical music recognition and PDF rendering. Audiveris 5.11 is wired in but switched off (see `docs/omr-comparison.md`) |
 | Compute | Modal | One container per line in parallel; web endpoint always warm; readers warm 20 minutes after use |
 | Hosting | Cloudflare Pages | Static site at rubatone.pages.dev |
 | Testing | Vitest, fast-check, pytest, Hypothesis, Playwright | Unit and property tests in both languages; browser checks |
@@ -273,12 +273,12 @@ Needs Python 3.11 or later and a Modal account.
 ```bash
 pip install modal && modal token new          # once
 npm run deploy:omr                           # modal deploy services/omr/app.py
-READER_WARM=1 modal deploy services/omr/app.py   # optional: keep one reader of each engine warm (about $0.26 an hour; redeploy without it afterwards)
+READER_WARM=1 modal deploy services/omr/app.py   # optional: keep one reader warm (about $0.13 an hour; redeploy without it afterwards)
 echo "VITE_OMR_URL=https://<your-workspace>--rubatone-omr-web.modal.run" > .env.local
 cd services/omr && python -m pytest          # service tests (pytest + hypothesis)
 ```
 
-The service accepts uploads only from `localhost` and `*.rubatone.pages.dev`. If you deploy the app under another name, add its address to `ALLOWED_ORIGINS` in `services/omr/app.py`. The web endpoint is always warm (about $5 a month); readers start on demand and stay warm for 20 minutes after use. Each line is read by homr and by Audiveris at the same time and the reading whose bars add up best is kept, so a job takes as long as the slower engine (about 25 s for two full pages when warm). If Audiveris is late or fails, homr's reading is used alone. Audiveris (AGPL) runs unmodified as a separate program in its own container. The service also refuses images with no five-line staff, and caps jobs per day and per address.
+The service accepts uploads only from `localhost` and `*.rubatone.pages.dev`. If you deploy the app under another name, add its address to `ALLOWED_ORIGINS` in `services/omr/app.py`. The web endpoint is always warm (about $5 a month); readers start on demand and stay warm for 20 minutes after use. Each line is read by homr. A second reader, Audiveris (AGPL, a separate program in its own container), is built in but switched off (`USE_AUDIVERIS` in `services/omr/app.py`): on a real score the two disagreed on about half the pitches and the automatic chooser cannot tell which is right. The service also refuses images with no five-line staff, and caps jobs per day and per address.
 
 ## Project layout
 
@@ -286,7 +286,7 @@ The service accepts uploads only from `localhost` and `*.rubatone.pages.dev`. If
 src/core/      pure domain logic, no I/O: score parser, bar repair, layers, fingering, judge, report, notation, crop, staff detection, key combinations
 src/io/        browser I/O: audio sampler, OMR client, example pieces, saved scores (IndexedDB)
 src/ui/        React screens: practice, game, report, hand size, keyboard check, PDF picker, credits
-services/omr/  Modal service: PDF or line images in, MusicXML out (FastAPI; homr and Audiveris read each line, the better reading is kept)
+services/omr/  Modal service: PDF or line images in, MusicXML out (FastAPI, homr; Audiveris available but off)
 tests/         unit and property tests; tests/fixtures holds machine-read scores, non-music PDFs and the shared staff-detector cases
 public/        demo pieces and piano samples, with attribution files
 .kiro/         steering, specs, bugfix specs, hooks, custom agents, skill, MCP settings
