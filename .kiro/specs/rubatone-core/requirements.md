@@ -41,6 +41,12 @@ Rubatone helps piano learners get a piece into their hands faster. It reads a PD
 6. The fingering for a whole piece shall be computed in under one second in the browser for the three example pieces.
 4. The user shall be able to override any finger, and the system shall recompute the neighbouring fingers.
 5. When a Run shows repeated errors in a passage, the system shall offer to recompute the fingering for that passage.
+7. The system shall include a hand-size check that draws piano keys at real size on the screen so the user can lay a hand on it:
+   - First, calibration: the user holds a bank card (ISO/IEC 7810 ID-1, 85.60 mm wide) against the screen and drags a slider until the outline matches. The scale is saved on the device.
+   - Then the system draws white keys 23.5 mm wide (an octave of 7 white keys is about 165 mm) with black keys in place, from C up to the E a tenth above, with markers on the octave (C), ninth (D) and tenth (E).
+   - The user puts the thumb on the first C and taps the furthest key the little finger reaches comfortably. The system sets the hand size: octave = small, ninth = medium, tenth or more = large. Less than an octave is treated as small, with a note that some octave flags will be expected.
+   - If the screen is too narrow for a tenth at real size, the system shall say so and let the user pick the size by hand.
+   - The user can skip the check and choose a size directly. The chosen size feeds R4.1.
 
 ### R5 Keyboard practice
 1. The system shall let the user practice on a computer keyboard, where each key stands for a finger: left hand A S D F for fingers 5 4 3 2, right hand J K L ; for fingers 2 3 4 5, and Space for both thumbs. These nine keys sit on the typing home row and the space bar, which most keyboards register together.

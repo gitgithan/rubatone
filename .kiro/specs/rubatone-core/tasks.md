@@ -18,6 +18,8 @@ Each task names its requirement and the directory it owns, so parallel tasks nev
 Handoff after Wave 1: tests pass, a report per task, and the user reviews before anything is pushed.
 
 ## Wave 2: product surfaces (after Wave 1 merges)
+- [ ] T5b App shell first, alone: Vite + React, routing, shared settings (hand size, key mapping) in `src/ui/app`, `src/io`. Every other Wave 2 screen plugs into it.
+- [ ] T16 Hand-size check with card calibration and real-size keys (R4.7). `src/core/handsize`, `src/ui/handsize`.
 - [ ] T6 Score view, playback, current-note highlight (R3). `src/ui/score`.
 - [ ] T7 Fingering preview and flags on score and keyboard, override and recompute (R4). `src/ui/fingering`.
 - [ ] T8 Keyboard rhythm game with timing windows and held notes (R5.1 to R5.5). `src/ui/game`, `src/core/judge`. Shared-Space thumb rule.
