@@ -21,7 +21,7 @@ Rubatone helps piano learners get a piece into their hands faster. It reads a PD
 2. When a bar's note durations do not add up to the time signature, the system shall repair the bar when a single most likely fix exists, and otherwise mark the bar as needing review.
 3. When the user opens a bar marked for review, the system shall let the user correct pitches and durations and shall replay the corrected bar.
 4. If the PDF cannot be read, then the system shall say so and offer the bundled example pieces.
-5. The system shall include three example pieces at three levels (easy: Bach Minuet BWV Anh. 118; middle: Burgmuller L'Arabesque Op. 100; harder, chord-heavy: Chopin Prelude Op. 28 No. 4), each with its source and license shown.
+5. The system shall include three example pieces at three levels (easy: Ode to Joy in our own arrangement at Grade 1-3 sight-reading level, both hands in C five-finger position; middle: Burgmuller L'Arabesque Op. 100; harder, chord-heavy: Chopin Prelude Op. 28 No. 4), each with its source and license shown.
 
 ### R2 Layers (fewer notes)
 1. The system shall offer layers of every Score, from fewest to most notes.
