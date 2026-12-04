@@ -37,7 +37,7 @@ Rubatone helps piano learners get a piece into their hands faster. It reads a PD
 ### R4 Fingering before playing
 1. When a layer is chosen, the system shall assign a finger to every note for the chosen hand size: small (comfortable reach of an octave, 12 semitones), medium (a ninth, 14), large (a tenth, 16).
 2. The system shall show the fingering on the score and on an on-screen keyboard before the user plays.
-3. When a passage needs a stretch beyond the chosen reach, a hand shift larger than an octave between consecutive notes, a thumb on a black key, or a finger crossing other than the thumb, the system shall flag it before the user plays, naming the bar and the reason.
+3. When a passage needs a stretch beyond the chosen reach, a hand shift of an octave or more on the same finger, or larger than an octave, between consecutive notes, a thumb on a black key, or a finger crossing other than the thumb, the system shall flag it before the user plays, naming the bar and the reason.
 6. The fingering for a whole piece shall be computed in under one second in the browser for the three example pieces.
 4. The user shall be able to override any finger, and the system shall recompute the neighbouring fingers.
 5. When a Run shows repeated errors in a passage, the system shall offer to recompute the fingering for that passage.
