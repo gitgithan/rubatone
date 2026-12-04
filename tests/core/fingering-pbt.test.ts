@@ -79,10 +79,12 @@ describe("fingering PBT (T21)", () => {
   it("P4: the three example pieces at layers 1-4 and all hand sizes give every note a finger 1..5", () => {
     // Property (exhaustive over the bundled inputs): for each example piece, layer and hand size,
     // every note of the layer gets a finger from 1 to 5 in its own hand's result.
-    const files = ["ode_to_joy", "burgmuller_arabesque_op100", "chopin_prelude_op28_4"];
+    // Demo pieces plus the machine-read fixtures (kept for their dense chords).
+    const files = ["public/examples/ode_to_joy", "public/examples/moonlight_sonata_mvt1", "public/examples/clair_de_lune",
+      "tests/fixtures/bach_minuet_anh118", "tests/fixtures/burgmuller_arabesque_op100", "tests/fixtures/chopin_prelude_op28_4"];
     const missing: string[] = [];
     for (const f of files) {
-      const score = parseMusicXML(readFileSync(`public/examples/${f}.musicxml`, "utf8"));
+      const score = parseMusicXML(readFileSync(`${f}.musicxml`, "utf8"));
       for (const lv of [1, 2, 3, 4] as LayerLevel[]) {
         const layer = makeLayer(score, lv, "both");
         for (const size of sizes) {
