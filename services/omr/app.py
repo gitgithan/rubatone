@@ -32,6 +32,9 @@ ERRORS = {
     "OMR_FAILED": 502,
     "JOB_NOT_FOUND": 404,
     "RATE_LIMITED": 429,
+    "NOT_PNG": 400,
+    "TOO_MANY_IMAGES": 422,
+    "IMAGE_TOO_SMALL": 422,
 }
 JOBS_PER_DAY = 200       # whole service; bounds Modal cost if the URL is abused
 JOBS_PER_IP_PER_DAY = 20
@@ -83,6 +86,11 @@ def run_pipeline(pdf: bytes, job: str | None = None) -> dict:
     except Exception as e:
         print(f"render failed: {e!r}")  # server log only
         raise PipelineError("RENDER_FAILED", "The PDF could not be turned into page images.")
+    return read_all(pngs, job)
+
+
+def read_all(pngs: list[bytes], job: str | None = None) -> dict:
+    """Read every image in its own container, in parallel. Results keep the order of `pngs`."""
     t0 = time.time()
     if job:
         progress[job] = {"pages": len(pngs), "done": 0}
@@ -106,6 +114,15 @@ def pipeline(pdf: bytes, job: str) -> dict:
     """Server-side job: returns the result, or an error envelope instead of raising."""
     try:
         return run_pipeline(pdf, job)
+    except PipelineError as e:
+        return envelope(e.code, e.message, e.retryable)
+
+
+@app.function(image=image, timeout=900)
+def pipeline_images(pngs: list[bytes], job: str) -> dict:
+    """Server-side job for selected line images (already validated)."""
+    try:
+        return read_all(pngs, job)
     except PipelineError as e:
         return envelope(e.code, e.message, e.retryable)
 
@@ -162,21 +179,54 @@ def web():
         except UploadError as e:
             return fail(e.code, e.message)
 
+        return await start(request, pipeline, data)
+
+    async def start(request: Request, fn, payload):
+        """Apply the daily caps, then spawn `fn(payload, job)` and return 202 {job}."""
+        import datetime
+        import uuid
+
         # Daily caps. The client IP header is set by Modal's proxy  # UNVERIFIED header name
         day = datetime.date.today().isoformat()
         ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?"))
         total = await progress.get.aio(f"day:{day}") or 0
         mine = await progress.get.aio(f"ip:{day}:{ip}") or 0
         if total >= JOBS_PER_DAY or mine >= JOBS_PER_IP_PER_DAY:
-            return fail("RATE_LIMITED", "Too many scores read today. Please try again tomorrow, or use an example piece.", True)
+            return JSONResponse(envelope("RATE_LIMITED", "Too many scores read today. Please try again tomorrow, or use an example piece.", True), status_code=429)
         await progress.put.aio(f"day:{day}", total + 1)
         await progress.put.aio(f"ip:{day}:{ip}", mine + 1)
 
         job = uuid.uuid4().hex
         await progress.put.aio(job, {"pages": None, "done": 0})  # before spawn, so the job never overwrites newer progress
-        call = await pipeline.spawn.aio(data, job)
+        call = await fn.spawn.aio(payload, job)
         await progress.put.aio(job + ":call", call.object_id)
         return JSONResponse({"job": job, "status": "running"}, status_code=202)
+
+    @api.post("/images")
+    async def submit_images(request: Request):
+        """Accept selected lines of music as PNG files (multipart field "image", in reading order) and start a job."""
+        from pages import MAX_BYTES, UploadError, validate_images
+
+        def fail(code: str, message: str, retryable: bool = False):
+            return JSONResponse(envelope(code, message, retryable), status_code=ERRORS[code])
+
+        try:
+            declared = int(request.headers.get("content-length", "0"))
+        except ValueError:
+            declared = 0
+        if not declared:
+            return fail("TOO_LARGE", "Send a Content-Length header.")
+        if declared > MAX_BYTES + 64_000:
+            return fail("TOO_LARGE", f"The images are larger than {MAX_BYTES // 1_000_000} MB.")
+        if not request.headers.get("content-type", "").startswith("multipart/form-data"):
+            return fail("NOT_PNG", "Send the images as multipart/form-data, field \"image\".")
+        form = await request.form()
+        images = [await f.read() for f in form.getlist("image") if hasattr(f, "read")]
+        try:
+            validate_images(images)
+        except UploadError as e:
+            return fail(e.code, e.message)
+        return await start(request, pipeline_images, images)
 
     @api.get("/jobs/{job}")
     async def status(job: str):

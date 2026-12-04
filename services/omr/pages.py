@@ -38,7 +38,48 @@ class PageTooLarge(UploadError):
     code = "PAGE_TOO_LARGE"
 
 
-UPLOAD_ERRORS = (NotPdf, TooLarge, TooManyPages, EncryptedPdf, PageTooLarge)
+class NotPng(UploadError):
+    code = "NOT_PNG"
+
+
+class TooManyImages(UploadError):
+    code = "TOO_MANY_IMAGES"
+
+
+class ImageTooSmall(UploadError):
+    code = "IMAGE_TOO_SMALL"
+
+
+UPLOAD_ERRORS = (NotPdf, TooLarge, TooManyPages, EncryptedPdf, PageTooLarge, NotPng, TooManyImages, ImageTooSmall)
+
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+MAX_IMAGES = 12          # selected lines per request; each is read in its own container
+MIN_IMAGE_HEIGHT = 120   # px; one staff at 300 dpi is about 85 px, so less cannot hold a line of music
+MIN_IMAGE_WIDTH = 300
+
+
+def png_size(data: bytes) -> tuple[int, int]:
+    """Width and height from a PNG header. Raises NotPng if the header is not a PNG."""
+    if len(data) < 24 or not data.startswith(PNG_MAGIC) or data[12:16] != b"IHDR":
+        raise NotPng("An image is not a PNG.")
+    return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+
+
+def validate_images(images: list[bytes], max_bytes: int = MAX_BYTES, max_images: int = MAX_IMAGES,
+                    max_pixels: int = MAX_PIXELS) -> None:
+    """Check selected line images before any container starts. Raises an UploadError with a stable code."""
+    if not images:
+        raise NotPng("No images were sent.")
+    if len(images) > max_images:
+        raise TooManyImages(f"{len(images)} images; the limit is {max_images}.")
+    if sum(len(i) for i in images) > max_bytes:
+        raise TooLarge(f"The images are larger than {max_bytes // 1_000_000} MB in total.")
+    for n, data in enumerate(images, 1):
+        w, h = png_size(data)
+        if w * h > max_pixels:
+            raise PageTooLarge(f"Image {n} is {w}x{h} pixels; the limit is {max_pixels}.")
+        if h < MIN_IMAGE_HEIGHT or w < MIN_IMAGE_WIDTH:
+            raise ImageTooSmall(f"Image {n} is {w}x{h} pixels; select at least one whole line of music.")
 
 
 def validate_upload(data: bytes, max_bytes: int = MAX_BYTES) -> None:

@@ -1,7 +1,8 @@
 // Shared error contract. Mirrors ERRORS in services/omr/app.py; keep both lists in step.
 export const ERROR_CODES = [
   "NOT_PDF", "ENCRYPTED_PDF", "TOO_LARGE", "TOO_MANY_PAGES", "PAGE_TOO_LARGE", "RENDER_FAILED",
-  "OMR_FAILED", "JOB_NOT_FOUND", "RATE_LIMITED", "BAD_REPLY", "NETWORK", "SCORE_PARSE",
+  "OMR_FAILED", "JOB_NOT_FOUND", "RATE_LIMITED", "NOT_PNG", "TOO_MANY_IMAGES", "IMAGE_TOO_SMALL",
+  "BAD_REPLY", "NETWORK", "SCORE_PARSE",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 export interface AppError { code: ErrorCode; message: string; details: Record<string, unknown>; retryable: boolean }

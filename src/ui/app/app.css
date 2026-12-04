@@ -149,3 +149,20 @@ button.jump.on { background: rgba(29, 78, 216, .15); }
 .credits th, .credits td { text-align: left; vertical-align: top; padding: .6rem .7rem .6rem 0; border-bottom: 1px solid var(--line); }
 .credits th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
 .credits a { color: var(--accent); }
+.picker { user-select: none; font-family: system-ui; border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: .8rem; margin: .6rem 0; }
+.picker-head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; margin-bottom: .6rem; }
+.picker-body { display: flex; gap: .8rem; align-items: flex-start; }
+.thumbs { display: flex; flex-direction: column; gap: .5rem; max-height: 75vh; overflow-y: auto; }
+.thumb { display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .3rem; border: 2px solid transparent; border-radius: 8px; background: #faf8f4; font-size: .75rem; }
+.thumb.on { border-color: var(--accent); }
+.thumb canvas { width: 120px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.pageview { max-height: 75vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+.pagebox { position: relative; cursor: crosshair; user-select: none; touch-action: none; }
+.pagebox canvas { display: block; width: 100%; }
+.band { position: absolute; left: 0; right: 0; background: rgba(194, 65, 12, .14); border-top: 2px solid #c2410c; border-bottom: 2px solid #c2410c; }
+.band.drawing { background: rgba(194, 65, 12, .08); border-style: dashed; }
+.band span { position: absolute; left: 6px; top: 4px; background: #c2410c; color: #fff; border-radius: 10px; padding: 0 .45rem; font-size: .8rem; }
+.band button { position: absolute; right: 6px; top: 4px; padding: 0 .45rem; line-height: 1.4; }
+.picker-foot { display: flex; align-items: center; gap: .5rem; margin-top: .6rem; flex-wrap: wrap; }
+.picker-foot .grow { flex: 1; }
+.picker-foot .primary { background: var(--accent); color: #fff; border-color: var(--accent); }

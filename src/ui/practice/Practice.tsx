@@ -6,7 +6,8 @@ import { concatScores, parseMusicXML } from "../../core/score";
 import { PPQ, type LayerLevel, type Note, type Score } from "../../core/types";
 import { audio, loadPiano, playNote } from "../../io/audio";
 import { EXAMPLES } from "../../io/examples";
-import { pollJob, submitPdf } from "../../io/omr";
+import { pollJob, submitImages, submitPdf } from "../../io/omr";
+import { PdfPicker } from "../upload/PdfPicker";
 import type { Settings } from "../app/settings";
 import type { HandSize } from "../../core/types";
 import { Game } from "../game/Game";
@@ -123,24 +124,30 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
     stopRef.current = () => { cancelAnimationFrame(raf); queued.forEach((q) => q.stop()); };
   };
 
-  const onUpload = async (file: File) => {
+  const [pdf, setPdf] = useState<File | null>(null);
+  // Start a reading job and poll it until the score is ready (shared by selected lines and whole-PDF uploads).
+  const runJob = async (start: () => Promise<string>, name: string, what: string) => {
     stop();
+    setPdf(null);
     try {
-      setLoadMsg("Uploading the PDF…");
-      const job = await submitPdf(file);
+      setLoadMsg(`Uploading ${what}…`);
+      const t0 = Date.now(), job = await start();
       for (;;) {
-        await new Promise((r) => setTimeout(r, 2500));
+        await new Promise((r) => setTimeout(r, 2000));
         const st = await pollJob(job);
-        if (st.status === "running") { setLoadMsg(st.pages ? `Reading the score: page ${st.done} of ${st.pages} done…` : "Reading the score (about 30 to 60 seconds per page)…"); continue; }
+        const secs = Math.round((Date.now() - t0) / 1000);
+        if (st.status === "running") { setLoadMsg(st.pages ? `Reading ${st.pages} ${what} at the same time: ${st.done} of ${st.pages} done · ${secs} s` : `Starting the score reader… ${secs} s`); continue; }
         if (st.status === "error") { setLoadMsg(`${st.error.message} You can still use the example pieces.`); return; }
-        const s = repairBars(concatScores(st.pages.map((x, i) => parseMusicXML(x, i === 0 ? file.name.replace(/\.pdf$/i, "") : undefined))));
-        setPieceId("upload"); setScore(s); setFixed({}); setFrom(1); setTo(Math.min(8, s.bars.length)); setLoadMsg(null);
+        const s = repairBars(concatScores(st.pages.map((x, i) => parseMusicXML(x, i === 0 ? name : undefined))));
+        setPieceId("upload"); setScore(s); setFixed({}); setFrom(1); setTo(Math.min(8, s.bars.length));
+        setLoadMsg(`Read in ${secs} s.`);
         return;
       }
     } catch (e) {
       setLoadMsg(`${e instanceof Error ? e.message : String(e)} You can still use the example pieces.`);
     }
   };
+  const onUpload = (file: File) => { stop(); setLoadMsg(null); setPdf(file); };
 
   if (mode === "game" && chosen && ranged) {
     return <Game score={chosen} sheetXml={sheetXml} accompaniment={hands === "both" ? [] : ranged.notes.filter((n) => n.hand !== hands)} fingers={fingers} flags={flags} speed={speed} fromTick={fromTick}
@@ -161,10 +168,13 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
         ))}
         <label className={`piece upload ${pieceId === "upload" ? "on" : ""}`}>
           <span className="lvl">Your score</span><b>Upload a PDF</b><span>Up to 8 pages, printed music</span><small>Your PDF is sent to the score-reading service and deleted after the result is fetched.</small>
-          <input type="file" accept="application/pdf" onChange={(e) => e.target.files?.[0] && void onUpload(e.target.files[0])} />
+          <input type="file" accept="application/pdf" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onUpload(f); }} />
         </label>
       </div>
       {loadMsg && <p className="status">{loadMsg}</p>}
+      {pdf && <PdfPicker file={pdf} onCancel={() => setPdf(null)}
+        onImages={(imgs) => void runJob(() => submitImages(imgs), pdf.name.replace(/\.pdf$/i, ""), imgs.length === 1 ? "selection" : "selections")}
+        onWholePdf={() => void runJob(() => submitPdf(pdf), pdf.name.replace(/\.pdf$/i, ""), "pages")} />}
       {score && ranged && chosen && fing && (
         <>
           <div className="controls">

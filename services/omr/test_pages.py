@@ -92,3 +92,53 @@ def test_encrypted_has_its_own_code():
     with pytest.raises(UploadError) as e:
         render_pages(doc.tobytes(encryption=fitz.PDF_ENCRYPT_AES_256, user_pw="x", owner_pw="y"), dpi=30)
     assert e.value.code == "ENCRYPTED_PDF"
+
+
+# --- selected line images (R12) ---
+import struct  # noqa: E402
+import zlib  # noqa: E402
+
+from hypothesis import given, settings, strategies as st  # noqa: E402
+
+from pages import (  # noqa: E402
+    MAX_IMAGES, MIN_IMAGE_HEIGHT, MIN_IMAGE_WIDTH, ImageTooSmall, NotPng, TooManyImages, png_size, validate_images,
+)
+
+
+def png(w: int, h: int) -> bytes:
+    """A minimal valid PNG header with the given size (the body is not decoded by validation)."""
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + ihdr + struct.pack(">I", zlib.crc32(b"IHDR" + ihdr))
+
+
+@settings(max_examples=300, derandomize=True)
+@given(st.binary(max_size=64))
+def test_property_non_png_bytes_are_never_accepted(data):
+    # Property: anything without the PNG signature and IHDR chunk is rejected as NOT_PNG.
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return
+    with pytest.raises(NotPng):
+        validate_images([png(1000, 400), data])
+
+
+@settings(max_examples=200, derandomize=True)
+@given(st.integers(1, 4000), st.integers(1, 4000))
+def test_property_size_read_back_and_small_crops_rejected(w, h):
+    # Property: the header size reads back exactly; a crop shorter than one staff or narrower than a line is rejected.
+    assert png_size(png(w, h)) == (w, h)
+    if h < MIN_IMAGE_HEIGHT or w < MIN_IMAGE_WIDTH:
+        with pytest.raises(ImageTooSmall):
+            validate_images([png(w, h)])
+    else:
+        validate_images([png(w, h)])
+
+
+def test_image_count_is_capped():
+    validate_images([png(1000, 400)] * MAX_IMAGES)
+    with pytest.raises(TooManyImages):
+        validate_images([png(1000, 400)] * (MAX_IMAGES + 1))
+
+
+def test_no_images_is_rejected():
+    with pytest.raises(NotPng):
+        validate_images([])

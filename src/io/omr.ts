@@ -23,6 +23,23 @@ export async function submitPdf(file: File): Promise<string> {
   return v.job;
 }
 
+/** Send selected lines of music as PNG images (R12); each is read in its own container, in parallel. */
+export async function submitImages(images: Blob[]): Promise<string> {
+  let status: number, body: unknown;
+  try {
+    const form = new FormData();
+    images.forEach((b, i) => form.append("image", b, `line-${i + 1}.png`));
+    const r = await fetch(`${OMR_URL}/images`, { method: "POST", body: form });
+    status = r.status;
+    body = await r.json().catch(() => null);
+  } catch {
+    throw Object.assign(new Error(networkError().message), { omr: networkError() });
+  }
+  const v = parseSubmitReply(status, body);
+  if ("error" in v) throw Object.assign(new Error(v.error.message), { omr: v.error });
+  return v.job;
+}
+
 export async function pollJob(job: string): Promise<OmrStatus> {
   let status: number, body: unknown;
   try {
