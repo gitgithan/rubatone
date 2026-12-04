@@ -43,7 +43,7 @@ async function cropBands(doc: Doc, bands: Band[]): Promise<Blob[]> {
  * Whole lines only: a crop that starts mid-line loses the clef and key signature.
  */
 export function PdfPicker({ file, onImages, onWholePdf, onCancel }: {
-  file: File; onImages: (images: Blob[]) => void; onWholePdf: () => void; onCancel: () => void;
+  file: File; onImages: (images: Blob[], bands: Band[]) => void; onWholePdf: () => void; onCancel: () => void;
 }) {
   const [doc, setDoc] = useState<Doc | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -85,7 +85,7 @@ export function PdfPicker({ file, onImages, onWholePdf, onCancel }: {
   const read = async () => {
     if (!doc || ordered.length === 0) return;
     setBusy(true);
-    try { onImages(await cropBands(doc, ordered)); } catch (e) { setErr(String(e)); setBusy(false); }
+    try { onImages(await cropBands(doc, ordered), ordered); } catch (e) { setErr(String(e)); setBusy(false); }
   };
 
   return (

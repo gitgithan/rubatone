@@ -8,6 +8,8 @@ import { audio, loadPiano, playNote } from "../../io/audio";
 import { EXAMPLES } from "../../io/examples";
 import { pollJob, submitImages, submitPdf } from "../../io/omr";
 import { PdfPicker } from "../upload/PdfPicker";
+import { deleteSaved, getSaved, listSaved, putSaved } from "../../io/library";
+import { readingKey, type SavedScore } from "../../core/library";
 import { KeyboardFitView } from "./KeyboardFit";
 import { assessKeyboard, keyCombos } from "../../core/keyneeds";
 import type { Settings } from "../app/settings";
@@ -129,8 +131,33 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
   };
 
   const [pdf, setPdf] = useState<File | null>(null);
+  // Saved readings in this browser (no re-upload for the same PDF and lines), and the one open now.
+  const [saved, setSaved] = useState<SavedScore[]>([]);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  useEffect(() => { void listSaved().then(setSaved); }, []);
+  const openScore = (e: SavedScore, msg: string | null) => {
+    stop();
+    const s = repairBars(concatScores(e.pages.map((x, i) => parseMusicXML(x, i === 0 ? e.name : undefined))));
+    setPieceId("saved"); setOpenKey(e.key); setScore(s); setFixed(e.fixed); setFrom(1); setTo(Math.min(8, s.bars.length)); setSelected(null);
+    setLoadMsg(msg);
+  };
+  // Keep the learner's finger overrides with the saved score.
+  useEffect(() => {
+    if (!openKey) return;
+    const e = saved.find((x) => x.key === openKey);
+    if (!e || JSON.stringify(e.fixed) === JSON.stringify(fixed)) return;
+    const next = { ...e, fixed };
+    void putSaved(next).then(() => setSaved((xs) => xs.map((x) => (x.key === next.key ? next : x))));
+  }, [fixed, openKey]);
+  /** Open a saved copy of this PDF and selection if there is one; otherwise read it and save the result. */
+  const readOrOpen = async (file: File, selection: unknown, start: () => Promise<string>, what: string) => {
+    const key = await readingKey(await file.arrayBuffer(), selection);
+    const hit = await getSaved(key);
+    if (hit) { setPdf(null); openScore(hit, `Opened your saved copy of ${hit.name}: no upload needed.`); return; }
+    await runJob(start, file.name.replace(/\.pdf$/i, ""), what, key);
+  };
   // Start a reading job and poll it until the score is ready (shared by selected lines and whole-PDF uploads).
-  const runJob = async (start: () => Promise<string>, name: string, what: string) => {
+  const runJob = async (start: () => Promise<string>, name: string, what: string, key: string) => {
     stop();
     setPdf(null);
     try {
@@ -142,9 +169,10 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
         const secs = Math.round((Date.now() - t0) / 1000);
         if (st.status === "running") { setLoadMsg(st.pages ? `Reading ${st.pages} ${what} at the same time: ${st.done} of ${st.pages} done · ${secs} s` : `Starting the score reader… ${secs} s`); continue; }
         if (st.status === "error") { setLoadMsg(`${st.error.message} You can still use the example pieces.`); return; }
-        const s = repairBars(concatScores(st.pages.map((x, i) => parseMusicXML(x, i === 0 ? name : undefined))));
-        setPieceId("upload"); setScore(s); setFixed({}); setFrom(1); setTo(Math.min(8, s.bars.length));
-        setLoadMsg(`Read in ${secs} s.`);
+        const entry: SavedScore = { key, name, savedAt: new Date().toISOString(), pages: st.pages, fixed: {} };
+        openScore(entry, `Read in ${secs} s. Saved in this browser under "Your scores".`);
+        await putSaved(entry);
+        setSaved((xs) => [entry, ...xs.filter((x) => x.key !== key)]);
         return;
       }
     } catch (e) {
@@ -175,9 +203,17 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
         <h3>Piece</h3>
         <div className="piecelist">
           {EXAMPLES.map((e) => (
-            <button key={e.id} className={`pieceitem ${pieceId === e.id ? "on" : ""}`} onClick={() => { stop(); setPieceId(e.id); }} title={e.source}>
+            <button key={e.id} className={`pieceitem ${pieceId === e.id ? "on" : ""}`} onClick={() => { stop(); setOpenKey(null); setPieceId(e.id); }} title={e.source}>
               <b>{e.title}</b><span>{e.composer} · <em>{e.level}</em></span>
             </button>
+          ))}
+          {saved.length > 0 && <h3>Your scores</h3>}
+          {saved.map((e) => (
+            <div key={e.key} className={`pieceitem saved ${pieceId === "saved" && openKey === e.key ? "on" : ""}`} role="button" tabIndex={0}
+              onClick={() => openScore(e, null)} onKeyDown={(k) => (k.key === "Enter" || k.key === " ") && openScore(e, null)}>
+              <b>{e.name}</b><span>Saved {new Date(e.savedAt).toLocaleDateString()} · in this browser only</span>
+              <button className="del" aria-label={`Delete ${e.name}`} onClick={(ev) => { ev.stopPropagation(); void deleteSaved(e.key); setSaved((xs) => xs.filter((x) => x.key !== e.key)); if (openKey === e.key) setOpenKey(null); }}>×</button>
+            </div>
           ))}
           <label className={`pieceitem upload ${pieceId === "upload" ? "on" : ""}`}>
             <b>Upload a PDF…</b><span>Printed music, up to 8 pages. Sent to the score reader and deleted after reading.</span>
@@ -208,8 +244,8 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
       <div className="main">
       {loadMsg && <p className="status">{loadMsg}</p>}
       {pdf && <PdfPicker file={pdf} onCancel={() => setPdf(null)}
-        onImages={(imgs) => void runJob(() => submitImages(imgs), pdf.name.replace(/\.pdf$/i, ""), imgs.length === 1 ? "selection" : "selections")}
-        onWholePdf={() => void runJob(() => submitPdf(pdf), pdf.name.replace(/\.pdf$/i, ""), "pages")} />}
+        onImages={(imgs, bands) => void readOrOpen(pdf, bands, () => submitImages(imgs), imgs.length === 1 ? "selection" : "selections")}
+        onWholePdf={() => void readOrOpen(pdf, "whole", () => submitPdf(pdf), "pages")} />}
       {score && ranged && chosen && fing && (
         <>
           <div className="summary">
