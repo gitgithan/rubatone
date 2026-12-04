@@ -11,9 +11,12 @@
 | ![Home screen: the keyboard mapping, one key for each finger](docs/images/home.png) | ![Practice screen: Nocturne at layer 4 with a small hand; flagged hard spots are outlined](docs/images/practice-layer4-small-hand.png) |
 | **Home.** Nine keys, one per finger, thumbs on Space. | **Practice.** Layer, hands and tempo in the top bar; the fingering on the sheet and the roll follows the hand size you pick. The dashed notes are flagged hard spots. |
 
-**Small hand against large hand, shown as a diff.** Pick "Fingers that change, small vs large hand" and Octave Climb marks the 8 notes whose finger differs in red-orange on the sheet. The sheet shows the small-hand fingers; a list under the controls gives both ("Bar 1, E5 (right): small 5, large 4"). The wide octaves are where the large hand switches to 1-4.
+**Two kinds of diff.** The Highlight option marks what changes, in orange on the sheet:
 
-![Octave Climb: the eight notes that change finger between a small and a large hand are marked in orange on the sheet](docs/images/hand-size-diff.png)
+| Diff by hand size | Diff by layer of difficulty |
+|---|---|
+| ![Octave Climb: the notes whose finger changes between a small and a large hand are orange](docs/images/diff-hand-size.png) | ![Moonlight Sonata at layer 2: the notes this layer adds over layer 1 are orange, the notes still masked are grey](docs/images/diff-layer.png) |
+| **Fingers that change, small vs large hand.** 8 notes in Octave Climb get a different finger for a large hand; a list gives both ("Bar 1, E5: small 5, large 4"). | **What this layer adds.** Layer 2 of Moonlight adds 4 notes to layer 1 (bar 3 +1, bar 4 +1, bar 5 +2). Grey notes are not in this layer yet; the same notes are outlined on the piano roll. |
 
 **Rubbish in, polite refusal out.** A text PDF is stopped in the browser before anything is uploaded:
 
