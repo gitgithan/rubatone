@@ -10,7 +10,7 @@ Every defect found while building Rubatone: who or what found it, how, and where
 | Property tests (fast-check, hypothesis) | 5 | 5 | | |
 | Live service tests | 2 | 2 | | |
 | Kiro `contract-auditor` (wave 2 review) | 14 | | | 14 (Kiro fixing the top 6) |
-| User testing | 4 | 3 | | 1 (finger spans: Kiro fixing) |
+| User testing | 4 | 4 | | |
 
 ## Found by Kiro agents
 | ID | Bug | How Kiro found it | Status | Evidence |
@@ -54,7 +54,7 @@ Every defect found while building Rubatone: who or what found it, how, and where
 | "It seems like it's all right hand" | Practice screen defaulted to the right hand only | Fixed: both hands by default (R11.2) |
 | "Lower notes get higher fingers on the right hand" | Partly the left hand's correct mirror fingering; partly real engine defects | Real defects confirmed by Kiro as P1 and P3 |
 | Fingering changed between layers, so learning did not transfer | Fingering was computed per layer | Fixed: computed once on the full score (R9.4) |
-| "Moonlight bar 4, left-hand octave fingered 3-5: impossible" | Span model is linear in finger distance (`natural = REACH × fingers apart / 4`), so 2-5 or 3-5 is allowed to reach most of an octave; outer-finger span is only a soft cost | Open: handed to Kiro (bugfix spec `fingering-finger-span`) |
+| "Moonlight bar 4, left-hand octave fingered 3-5: impossible" | Span model is linear in finger distance (`natural = REACH × fingers apart / 4`), so 2-5 or 3-5 is allowed to reach most of an octave; outer-finger span is only a soft cost | Fixed by Kiro: span table per finger pair, practical span a hard limit; properties P5-P7 failed first (bugfix spec `fingering-finger-span`) |
 
 ## Kiro fixes merged
 - **Fingering engine (P1-P4)**: Kiro's own failing properties, then Kiro's fix: a finger-skip cost, five-finger windows searched as one unit, a same-finger octave counted as a shift, and extra chord notes fingered and flagged. 86 tests passed after the fix, with no test changed.
