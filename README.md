@@ -70,6 +70,7 @@ flowchart LR
   B --> B2["Fingering changes per level<br/>→ Fingered once on the full score"]
   B --> B3["Editions fit big hands<br/>→ Hand-sized fingering"]
   B --> B4["Impossible passages found late<br/>→ Flags before you play"]
+  B --> B5["A finger feels wrong<br/>→ Change any finger, 1 to 5"]
   C --> C1["Not sure how it sounds<br/>→ Listen, click to jump"]
   C --> C2["No piano<br/>→ Play on the keyboard"]
   C --> C3["Laptop drops keys<br/>→ Keyboard check"]
@@ -93,6 +94,7 @@ flowchart LR
 | "When I move up a level, all my fingering changes" | **Fingering computed once on the full score.** | A note keeps its finger in every layer, so practice at layer 1 carries over to layer 4. |
 | "Editions are fingered for big hands" | **Hand measurement and hand-sized fingering.** Measure your span against a credit card and real-size keys on screen; compare small and large hands side by side. | The fingering never asks for a stretch your hand cannot make. Octave Climb shows it: a small hand plays every octave 1-5, a large hand switches to 1-4 where that is easier. |
 | "I find out a passage is impossible only after failing it ten times" | **Flags before you play.** Stretches beyond your reach, big hand shifts, thumbs on black keys and finger crossings are listed; click one to mark its bar on the sheet and the roll. Override any finger and the neighbours are recomputed. | You see the hard spots first and decide how to finger them. |
+| "The suggested finger feels wrong to me, or my teacher uses another" | **Change any finger.** Click a note on the piano roll and pick 1, 2, 3, 4 or 5. | Your choice is kept and the fingers around it are recomputed so the hand still makes sense; the sheet, the roll, the game and the printed export all use your fingering, and it is saved in your browser with the score. |
 
 ### 🎧 Hearing and practising it
 
