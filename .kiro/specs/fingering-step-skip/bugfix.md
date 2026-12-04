@@ -1,6 +1,6 @@
 # Bugfix: small hand skips a finger on a whole step
 
-Status: draft. Found by T21 property P1 through a hand trace of the cost function. The test run did not happen in that session because shell execution was not approved. Confirm with `timeout 300 npx vitest run tests/core/fingering-pbt.test.ts`.
+Status: fixed (branch task/2b-fingering-fix). Confirmed failing before the fix with `timeout 300 npx vitest run`: P1 counterexample `["R","small",2,48,2]` and both P1 regressions. Passing after.
 
 ## 1. Current behavior (minimal repro)
 ```ts
@@ -21,6 +21,12 @@ A 1 or 2 semitone step in the hand's direction from finger f in 2..4 uses finger
 - Lines 57-59: the comfortable span for adjacent fingers is `0.6 * natural(1, size)`. That is 1.8 semitones for small (REACH 12), so a whole step on f to f+1 costs 0.2.
 - Line 62: `tooCompact` penalizes using more fingers than semitones only when `ad < |df|`. A whole step on f to f+2 (`ad = 2`, `df = 2`) costs 0 and wins.
 - No cost term penalizes skipping fingers for a step, which is the "no needless finger skips" rule from T21.
+
+### Actual root cause (confirmed)
+As traced above. For a small hand, 2 to 3 on a whole step costs 0.2 (comfort excess of 2 - 1.8), while 2 to 4 costs 0, because `tooCompact` only fires when there are fewer semitones than finger steps.
+
+### Fix
+New weight `fingerSkip: 3` in `pairCost`: on a non-crossing step of 2 semitones or less, each finger skipped beyond the next one costs 3 (`fingerSkip * (|df| - 1)`). It is size-independent, so "larger hands never cost more" still holds. Wider intervals are unaffected.
 
 ## 5. Guarding test
 - Property P1 in `tests/core/fingering-pbt.test.ts`.
