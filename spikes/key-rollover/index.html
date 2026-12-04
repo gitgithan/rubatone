@@ -2,54 +2,55 @@
 <meta charset="utf-8">
 <title>Key rollover and timing test</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
-  .keys span { display: inline-block; min-width: 2.2rem; padding: .4rem; margin: .15rem; border: 1px solid #888; border-radius: 6px; text-align: center; }
-  .keys span.down { background: #4e79a7; color: #fff; }
-  pre { background: #f4f4f4; padding: .6rem; }
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+  .hand { margin: .6rem 0; }
+  .hand span { display: inline-block; min-width: 3.4rem; padding: .45rem; margin: .15rem; border: 1px solid #888; border-radius: 6px; text-align: center; }
+  .hand span.down { background: #4e79a7; color: #fff; }
+  small { color: #666; }
 </style>
 <h2>Key rollover and timing test</h2>
-<p>Goal: find thumb keys that do not "ghost" with the home row. Hold <b>A S D F</b> and <b>J K L ;</b>, then add one candidate thumb key per hand.
-Any key you press is listed below by its physical code, so try: Space, Alt (left and right), B, C, M, G, H, Shift, Ctrl.
-Then tap <b>J</b> in time with a steady beat for 20 taps.</p>
-<p>Held now (physical codes): <b id="codes">-</b></p>
-<div class="keys" id="keys"></div>
-<p>Keys down now: <b id="now">0</b> &nbsp; Most at once: <b id="max">0</b></p>
-<p>Taps on J: <b id="taps">0</b> &nbsp; Mean gap: <b id="mean">-</b> ms &nbsp; Gap spread (std dev): <b id="sd">-</b> ms</p>
-<p>Keys missed while others were held (a key you pressed that never fired): look at the "Most at once" number against how many you actually held.</p>
-<pre id="log"></pre>
+<p>Hold all ten keys together. Each box turns blue while the browser sees that key.
+Left hand: A S D F + Space (thumb). Right hand: Right Alt (thumb) + L ; ' Enter.</p>
+<div class="hand" id="L"></div>
+<div class="hand" id="R"></div>
+<p>Keys down now: <b id="now">0</b> &nbsp; Most at once: <b id="max">0</b> &nbsp; Left max: <b id="maxL">0</b> &nbsp; Right max: <b id="maxR">0</b></p>
+<p>Other keys held (physical codes): <b id="other">-</b></p>
+<p>Timing: tap <b>Space</b> on a steady beat 20 times. Taps: <b id="taps">0</b>, mean gap <b id="mean">-</b> ms, spread (std dev) <b id="sd">-</b> ms</p>
+<p><small>Some systems open a menu on Alt or treat Right Alt as AltGr; this page blocks the default action while focused. Click the page first.</small></p>
 <script>
-const KEYS = ["a","s","d","f","v","n","j","k","l",";"];
-const down = new Set(); let max = 0; const taps = [];
-const box = document.getElementById("keys");
-KEYS.forEach(k => { const s = document.createElement("span"); s.id = "k" + k.charCodeAt(0); s.textContent = k.toUpperCase(); box.appendChild(s); });
+const MAP = {
+  L: [["KeyA", "A (5)"], ["KeyS", "S (4)"], ["KeyD", "D (3)"], ["KeyF", "F (2)"], ["Space", "Space (1)"]],
+  R: [["AltRight", "R-Alt (1)"], ["KeyL", "L (2)"], ["Semicolon", "; (3)"], ["Quote", "' (4)"], ["Enter", "Enter (5)"]],
+};
+const ALL = new Set([...MAP.L, ...MAP.R].map(([c]) => c));
 const $ = id => document.getElementById(id);
-function paint() {
-  KEYS.forEach(k => $("k" + k.charCodeAt(0)).classList.toggle("down", down.has(k)));
-  $("now").textContent = down.size; max = Math.max(max, down.size); $("max").textContent = max;
+for (const h of ["L", "R"]) for (const [c, label] of MAP[h]) {
+  const s = document.createElement("span"); s.id = c; s.textContent = label; $(h).appendChild(s);
 }
-const codes = new Set();
-const showCodes = () => { document.getElementById("codes").textContent = [...codes].join(" + ") || "-"; };
-addEventListener("keydown", e => { if (!e.repeat) { codes.add(e.code); showCodes(); if (e.code.startsWith("Alt") || e.code === "Space") e.preventDefault(); } });
-addEventListener("keyup", e => { codes.delete(e.code); showCodes(); });
-addEventListener("blur", () => { codes.clear(); showCodes(); });
+const down = new Set(), other = new Set(); const max = { all: 0, L: 0, R: 0 }; const taps = [];
+function paint() {
+  ALL.forEach(c => $(c).classList.toggle("down", down.has(c)));
+  const nL = MAP.L.filter(([c]) => down.has(c)).length, nR = MAP.R.filter(([c]) => down.has(c)).length;
+  max.all = Math.max(max.all, down.size); max.L = Math.max(max.L, nL); max.R = Math.max(max.R, nR);
+  $("now").textContent = down.size; $("max").textContent = max.all; $("maxL").textContent = max.L; $("maxR").textContent = max.R;
+  $("other").textContent = [...other].join(" + ") || "-";
+}
 addEventListener("keydown", e => {
+  e.preventDefault();
   if (e.repeat) return;
-  const k = e.key.toLowerCase();
-  if (KEYS.includes(k)) {
-    down.add(k); paint(); e.preventDefault();
-    if (k === "j") {
-      taps.push(e.timeStamp);
-      $("taps").textContent = taps.length;
-      if (taps.length > 2) {
-        const gaps = taps.slice(1).map((t, i) => t - taps[i]);
-        const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
-        const sd = Math.sqrt(gaps.reduce((a, g) => a + (g - mean) ** 2, 0) / gaps.length);
-        $("mean").textContent = mean.toFixed(1); $("sd").textContent = sd.toFixed(1);
-      }
+  if (ALL.has(e.code)) down.add(e.code); else other.add(e.code);
+  if (e.code === "Space") {
+    taps.push(e.timeStamp); $("taps").textContent = taps.length;
+    if (taps.length > 2) {
+      const g = taps.slice(1).map((t, i) => t - taps[i]);
+      const m = g.reduce((a, b) => a + b, 0) / g.length;
+      $("mean").textContent = m.toFixed(1);
+      $("sd").textContent = Math.sqrt(g.reduce((a, x) => a + (x - m) ** 2, 0) / g.length).toFixed(1);
     }
   }
+  paint();
 });
-addEventListener("keyup", e => { down.delete(e.key.toLowerCase()); paint(); });
-addEventListener("blur", () => { down.clear(); paint(); });
-$("log").textContent = "Browser: " + navigator.userAgent + "\nTimer resolution note: event.timeStamp is a high-resolution clock.";
+addEventListener("keyup", e => { e.preventDefault(); down.delete(e.code); other.delete(e.code); paint(); });
+addEventListener("blur", () => { down.clear(); other.clear(); paint(); });
+paint();
 </script>

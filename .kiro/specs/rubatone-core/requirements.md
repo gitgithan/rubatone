@@ -28,7 +28,7 @@ Rubatone helps piano learners get a piece into their hands faster. It reads a PD
 2. When the user selects a layer, the system shall keep the bar lengths, the key, and the tempo of the original.
 3. The notes of a simpler layer shall be a subset of, or a documented reduction of, the notes of the next fuller layer.
 4. The user shall be able to choose each hand separately (left only, right only, both).
-5. Layer 1 shall have no more than one note sounding at a time per hand.
+5. Layer 1 shall have no more than one note sounding at a time per hand. In layer 1 the left hand keeps only the lowest note on beat one of each bar, lengthened until the next kept note or the end of the bar.
 
 ### R3 Listen
 1. When the user presses play on any layer, the system shall play it in the browser at an adjustable tempo.
