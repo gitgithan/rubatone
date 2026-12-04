@@ -11,6 +11,7 @@ Every defect found while building Rubatone: who or what found it, how, and where
 | Live service tests | 2 | 2 | | |
 | Kiro `contract-auditor` (wave 2 review) | 14 | 8 (fixed by Kiro) | 1 (OMR reply) | 5 |
 | User testing | 4 | 4 | | |
+| Code reading | 1 | 1 | | |
 
 ## Found by Kiro agents
 | ID | Bug | How Kiro found it | Status | Evidence |
@@ -48,6 +49,11 @@ Every defect found while building Rubatone: who or what found it, how, and where
 |---|---|---|---|
 | Every upload rejected with "query.request: Field required" (postponed annotations hid FastAPI's `Request`) | First real POST to the served endpoint | Fixed | `.kiro/specs/omr-request-annotation/bugfix.md`, lesson L-12 |
 | Long Modal calls from a laptop dropped ("Connection lost") and looked hung | Smoke run stalled twice with no containers | Fixed: job id plus polling | lesson L-11 |
+
+## Found in code reading
+| Bug | Cause | Status | Evidence |
+|---|---|---|---|
+| Settings (hand size, calibration) were never saved | Kiro's blocked-storage fix (6a94ddc) made `writeStored` call itself; its `catch` swallowed the stack overflow, and its property test covered only reading | Fixed: write goes to `localStorage`; new property writes then reads back every setting | `tests/core/settings.test.ts` |
 
 ## Found by user testing
 | Report | Cause | Status |

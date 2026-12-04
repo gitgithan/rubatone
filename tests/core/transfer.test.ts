@@ -6,7 +6,7 @@ import { makeLayer } from "../../src/core/layers";
 import { fingerPiece, forNotes } from "../../src/core/transfer";
 import type { HandSize, LayerLevel } from "../../src/core/types";
 
-const PIECES = ["minuet_in_g", "moonlight_sonata_mvt1", "chopin_nocturne_op9_2", "clair_de_lune"];
+const PIECES = ["minuet_in_g", "moonlight_sonata_mvt1", "chopin_nocturne_op9_2", "clair_de_lune", "octave_climb"];
 const scores = Object.fromEntries(PIECES.map((p) => [p, parseMusicXML(readFileSync(`public/examples/${p}.musicxml`, "utf8"))]));
 const cfg = { numRuns: 24, seed: 20261204 };
 

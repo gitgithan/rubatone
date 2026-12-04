@@ -139,7 +139,7 @@ describe("layers examples", () => {
 });
 
 describe("layer diff (R9.5)", () => {
-  const PIECES = ["minuet_in_g", "moonlight_sonata_mvt1", "chopin_nocturne_op9_2", "clair_de_lune"];
+  const PIECES = ["minuet_in_g", "moonlight_sonata_mvt1", "chopin_nocturne_op9_2", "clair_de_lune", "octave_climb"];
   it("property: the layer below plus the added notes is exactly this layer, and per-bar counts sum to the total", () => {
     fc.assert(fc.property(fc.constantFrom(...PIECES), fc.constantFrom<LayerLevel>(2, 3, 4), fc.constantFrom<"both" | "L" | "R">("both", "L", "R"), (p, lvl, hands) => {
       const s = parseMusicXML(readFileSync(`public/examples/${p}.musicxml`, "utf8"));

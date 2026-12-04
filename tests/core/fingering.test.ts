@@ -120,3 +120,20 @@ describe("fingering examples", () => {
     expect(performance.now() - t).toBeLessThan(1000);
   });
 });
+
+describe("hand-size demo (Octave Climb)", () => {
+  it("a large hand takes black-key octaves with 1-4; a small hand plays every octave 1-5", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { parseMusicXML } = await import("../../src/core/score");
+    const { fingerPiece } = await import("../../src/core/transfer");
+    const s = parseMusicXML(readFileSync("public/examples/octave_climb.musicxml", "utf8"));
+    const small = fingerPiece(s, "small"), large = fingerPiece(s, "large");
+    const tops = s.notes.filter((n) => n.hand === "R" && s.notes.some((m) => m.hand === "R" && m.start === n.start && m.midi === n.midi - 12));
+    const black = (m: number) => [1, 3, 6, 8, 10].includes(m % 12);
+    for (const n of tops) {
+      expect(small.fingers[n.id]).toBe(5);
+      if (black(n.midi)) expect(large.fingers[n.id]).toBe(4);
+    }
+    expect(tops.filter((n) => black(n.midi)).length).toBeGreaterThanOrEqual(3);
+  });
+});

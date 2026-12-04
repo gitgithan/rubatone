@@ -6,7 +6,7 @@ import { Credits } from "./Credits";
 import { useSettings } from "./settings";
 
 type Route = "home" | "hand" | "keys" | "practice" | "credits";
-const routeOf = (h: string): Route => (h === "#/hand" ? "hand" : h === "#/keys" ? "keys" : h === "#/practice" ? "practice" : h === "#/credits" ? "credits" : "home");
+const routeOf = (full: string): Route => { const h = full.split("?")[0]; return (h === "#/hand" ? "hand" : h === "#/keys" ? "keys" : h === "#/practice" ? "practice" : h === "#/credits" ? "credits" : "home"); };
 
 export function App() {
   const [route, setRoute] = useState<Route>(routeOf(location.hash));
@@ -31,7 +31,7 @@ export function App() {
       <main>
         {route === "home" && <Home handSize={settings.handSize} />}
         {route === "hand" && <HandSizeCheck settings={settings} update={update} />}
-        {route === "keys" && <KeyCheck />}
+        {route === "keys" && <KeyCheck settings={settings} update={update} />}
         {route === "credits" && <Credits />}
         {route === "practice" && <Practice settings={settings} update={update} />}
       </main>

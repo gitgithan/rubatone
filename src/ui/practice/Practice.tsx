@@ -8,6 +8,8 @@ import { audio, loadPiano, playNote } from "../../io/audio";
 import { EXAMPLES } from "../../io/examples";
 import { pollJob, submitImages, submitPdf } from "../../io/omr";
 import { PdfPicker } from "../upload/PdfPicker";
+import { KeyboardFitView } from "./KeyboardFit";
+import { assessKeyboard, keyCombos } from "../../core/keyneeds";
 import type { Settings } from "../app/settings";
 import type { HandSize } from "../../core/types";
 import { Game } from "../game/Game";
@@ -81,6 +83,8 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
   // What this layer adds over the one below, in the chosen bars and hands (R9.5).
   const diff = useMemo(() => (score && level > 1 ? layerDiff(score, level, hands, (n) => n.bar >= from && n.bar <= to) : null), [score, level, hands, from, to]);
   const added = useMemo(() => new Set(showAdded && diff ? diff.added.map((n) => n.id) : []), [showAdded, diff]);
+  // What this passage needs from the computer keyboard, against what the keyboard check saw (R5.7).
+  const kbFit = useMemo(() => (chosen ? assessKeyboard(keyCombos(chosen.notes, fingers), settings.keyboard) : null), [chosen, fingers, settings.keyboard]);
   const fromTick = ranged?.bars[0]?.start ?? 0;
   // Full score for the chosen bars, with the layer's notes (for the chosen hands) in ink and the rest masked in grey (R9.1).
   const sheetXml = useMemo(() => {
@@ -154,7 +158,7 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
       onDone={(r) => { setReport(r); setMode("report"); }} onQuit={() => setMode("preview")} />;
   }
   if (mode === "report" && report) {
-    return <ReportView report={report} onRetry={() => setMode("game")} onBack={() => setMode("preview")} onSlower={() => { setSpeed((s) => Math.max(0.5, Math.round((s - 0.1) * 10) / 10)); setMode("preview"); }} />;
+    return <ReportView report={report} keyboardNote={kbFit && (kbFit.overMax || kbFit.untested.length > 0) ? (kbFit.overMax ? `This passage needs ${kbFit.maxNeeded} keys at once, more than your keyboard registered in the keyboard check. Misses where many keys are held may be the keyboard, not you.` : `${kbFit.untested.length} key combination${kbFit.untested.length > 1 ? "s" : ""} in this passage ${kbFit.untested.length > 1 ? "were" : "was"} not confirmed in the keyboard check (bars ${[...new Set(kbFit.untested.flatMap((c) => c.bars))].sort((a, b) => a - b).slice(0, 6).join(", ")}). Misses there may be the keyboard, not you.`) : null} onRetry={() => setMode("game")} onBack={() => setMode("preview")} onSlower={() => { setSpeed((s) => Math.max(0.5, Math.round((s - 0.1) * 10) / 10)); setMode("preview"); }} />;
   }
 
   return (
@@ -193,6 +197,7 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
             <div className="controls side-controls">
               <label>Hand<span className="sizes">{SIZES.map((s) => <button key={s.size} className={size === s.size ? "on" : ""} onClick={() => update({ handSize: s.size })}>{s.label}</button>)}</span></label>
               <a href="#/hand" className="muted measure">Measure your hand</a>
+              {kbFit && <KeyboardFitView fit={kbFit} max={settings.keyboard?.max ?? null} />}
               <label>Highlight<select value={mark} onChange={(e) => setMark(e.target.value as typeof mark)}>
                 <option value="added">What this layer adds</option><option value="size">Fingers that change, small vs large hand</option><option value="none">Nothing</option>
               </select></label>

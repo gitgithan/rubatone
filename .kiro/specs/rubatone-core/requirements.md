@@ -57,6 +57,7 @@ Rubatone helps piano learners get a piece into their hands faster. It reads a PD
 4. The system shall judge each press as perfect (within 50 ms), good (within 120 ms), early or late (beyond 120 ms), or missed, with windows that the user can widen or narrow.
 5. The system shall let the user slow the tempo to 50 percent and loop any range of bars.
 6. The system shall include a keyboard check: a picture of the whole keyboard that lights each key the browser sees held, shows the largest set of keys held together, and lets the user pin a set of keys and confirm they all register together. It shall show whether the nine game keys register together, and state that some keyboards cannot (key ghosting, or a 6-key limit on many USB and Bluetooth keyboards).
+7. The system shall remember which game-key combinations the keyboard check saw registering, and the most held at once. For the chosen piece, layer and hands, the practice screen shall show how many keys are held at once. It shall warn when a combination has not been tested, with a link that opens the check with those keys pinned. When the passage needs more keys than the keyboard registered, it shall say so and suggest a lower layer, one hand, or an N-key-rollover keyboard. The keyboard check shall show which demo pieces and layers this keyboard can play. The run report shall say when misses fell on untested combinations.
 
 ### R6 Evaluation
 1. When a Run ends, the system shall show accuracy for notes, rhythm, and steadiness of tempo per bar.

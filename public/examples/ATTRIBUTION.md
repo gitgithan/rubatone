@@ -11,3 +11,4 @@ One piece per era: Baroque, Classical, Romantic, 20th century.
 Conversion: Mutopia MIDI to MusicXML with this project's notation writer; note timings snapped to a 1/24-beat grid. Parser tests use the separate machine-read files in `tests/fixtures/`.
 
 Piece IDs, sources and licences checked against the Mutopia Project pages on 2026-12-05.
+- `octave_climb.musicxml`: Octave Climb, a 4-bar study written for this project to compare small and large hands, MIT licence.

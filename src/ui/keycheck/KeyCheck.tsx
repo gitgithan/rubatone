@@ -1,6 +1,16 @@
 import { useEffect, useReducer, useState } from "react";
 import { GAME_KEYS, KEYMAP } from "../../core/keymap";
 import { initialRollover, pinnedComplete, press, release, releaseAll, type RolloverState } from "../../core/rollover";
+import { addSeen } from "../../core/keyneeds";
+import type { Settings } from "../app/settings";
+import { PlayableTable } from "./PlayableTable";
+
+/** Keys to pin from the URL, e.g. #/keys?pin=KeyA,KeyD,KeyJ (sent by the practice screen). */
+const pinsFromUrl = (): string[] | null => {
+  const q = new URLSearchParams(location.hash.split("?")[1] ?? "").get("pin");
+  const codes = q?.split(",").filter((c) => GAME_KEYS.includes(c)) ?? [];
+  return codes.length >= 2 ? codes : null;
+};
 
 // Rows of [event.code, label, width in key units]. A null code is a gap.
 type K = [string | null, string?, number?];
@@ -24,9 +34,17 @@ function reducer(s: RolloverState, a: Act): RolloverState {
   return initialRollover();
 }
 
-export function KeyCheck() {
-  const [pins, setPins] = useState<string[]>(GAME_KEYS);
+export function KeyCheck({ settings, update }: { settings: Settings; update: (p: Partial<Settings>) => void }) {
+  const [pins, setPins] = useState<string[]>(() => pinsFromUrl() ?? GAME_KEYS);
   const [s, dispatch] = useReducer(reducer, undefined, initialRollover);
+  // Remember what this keyboard registered (R5.7), so the practice screen can warn before a passage it may not register.
+  useEffect(() => {
+    const prev = settings.keyboard ?? { max: 0, sets: [] };
+    const gameDown = s.down.filter((c) => GAME_KEYS.includes(c));
+    if (gameDown.length < 2) return;
+    const sets = addSeen(prev.sets, gameDown), max = Math.max(prev.max, gameDown.length);
+    if (sets !== prev.sets || max !== prev.max) update({ keyboard: { max, sets } });
+  }, [s.down]);
   useEffect(() => {
     const down = (e: KeyboardEvent) => { e.preventDefault(); if (!e.repeat) dispatch({ t: "down", code: e.code, pins }); };
     const up = (e: KeyboardEvent) => { e.preventDefault(); dispatch({ t: "up", code: e.code, pins }); };
@@ -86,6 +104,12 @@ export function KeyCheck() {
           {s.pinWins.length === 0 && <p className="muted">Click keys to pin a set (orange), then hold it.</p>}
         </div>
       </div>
+      <div className="kbsaved">
+        {settings.keyboard
+          ? <>Saved for this browser: up to <b>{settings.keyboard.max}</b> game keys registered at once, {settings.keyboard.sets.length} combination{settings.keyboard.sets.length === 1 ? "" : "s"} recorded. <button onClick={() => update({ keyboard: null })}>Forget</button></>
+          : <>Nothing saved yet. Hold the game keys in different combinations; what registers is saved for the practice screen.</>}
+      </div>
+      <PlayableTable settings={settings} />
       <details className="note">
         <summary>Why some keys drop out, and the limits of a shared thumb key</summary>
         <p>Laptop and budget keyboards wire keys in a grid. Some combinations, often across rows, cannot be told apart, so the keyboard drops a key (ghosting). Many USB and Bluetooth keyboards also report at most six ordinary keys at once. Browsers cannot read the wiring, so this check is the only way to know. The home row and Space work together on most keyboards because fast typists use them together.</p>

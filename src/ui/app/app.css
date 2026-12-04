@@ -192,3 +192,13 @@ button.jump.on { background: rgba(29, 78, 216, .15); }
 .practice .main { min-width: 0; }
 .practice .main .summary { margin-top: 0; }
 @media (max-width: 900px) { .panel.practice { grid-template-columns: 1fr; } .practice .side { position: static; max-height: none; } }
+.kbfit { font-size: .82rem; line-height: 1.4; border-radius: 8px; padding: .45rem .55rem; background: #f4f1eb; }
+.kbfit.ok { background: #eaf4ec; }
+.kbfit.warn { background: #fdf3e2; }
+.kbfit.bad { background: #fbe9e7; }
+.kbfit ul { margin: .3rem 0; padding-left: 1.1rem; }
+.kbwarn { background: #fdf3e2; border: 1px solid #f1d6a6; border-radius: 10px; padding: .6rem .9rem; font-family: system-ui; font-size: .9rem; max-width: none; }
+.kbsaved { font-family: system-ui; font-size: .9rem; margin: 1rem 0; }
+.playable table { border-collapse: collapse; font-family: system-ui; font-size: .88rem; margin-top: .4rem; }
+.playable th, .playable td { text-align: left; padding: .35rem .8rem .35rem 0; border-bottom: 1px solid var(--line); }
+.playable .pt-ok { color: #2e7d4f; } .playable .pt-maybe { color: #a16207; } .playable .pt-bad { color: #b91c1c; font-weight: 600; }

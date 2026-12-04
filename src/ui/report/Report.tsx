@@ -1,10 +1,11 @@
 import type { RunReport } from "../../core/report";
 
-export function ReportView({ report, onRetry, onBack, onSlower }: { report: RunReport; onRetry: () => void; onBack: () => void; onSlower: () => void }) {
+export function ReportView({ report, onRetry, onBack, onSlower, keyboardNote = null }: { report: RunReport; onRetry: () => void; onBack: () => void; onSlower: () => void; keyboardNote?: string | null }) {
   const r = report;
   return (
     <section className="panel report">
       <h1>How it went</h1>
+      {keyboardNote && <p className="kbwarn">⌨ {keyboardNote} <a href="#/keys">Check your keyboard</a></p>}
       <div className="score-row">
         <div className="big-score"><b>{r.score}</b><span>out of 100</span></div>
         <div className="facts">

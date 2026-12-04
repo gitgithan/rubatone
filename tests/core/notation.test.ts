@@ -7,7 +7,7 @@ import { fingerScore } from "../../src/core/fingering";
 import { MASKED_COLOR, noteType, splitValues, toNotationXML } from "../../src/core/notation";
 import { PPQ, type LayerLevel } from "../../src/core/types";
 
-const PIECES = ["minuet_in_g", "moonlight_sonata_mvt1", "chopin_nocturne_op9_2", "clair_de_lune"];
+const PIECES = ["minuet_in_g", "moonlight_sonata_mvt1", "chopin_nocturne_op9_2", "clair_de_lune", "octave_climb"];
 const load = (p: string) => parseMusicXML(readFileSync(p === "ode_to_joy" ? "tests/fixtures/ode_to_joy.musicxml" : `public/examples/${p}.musicxml`, "utf8"));
 const count = (xml: string, re: RegExp) => (xml.match(re) ?? []).length;
 
