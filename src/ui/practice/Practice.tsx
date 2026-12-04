@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { barReport, repairBars } from "../../core/bars";
-import { fingerScore } from "../../core/fingering";
 import { makeLayer, type HandChoice } from "../../core/layers";
+import { fingerPiece, forNotes } from "../../core/transfer";
 import { concatScores, parseMusicXML } from "../../core/score";
 import { PPQ, type LayerLevel, type Score } from "../../core/types";
 import { audio, loadPiano, playNote } from "../../io/audio";
@@ -60,9 +60,11 @@ export function Practice({ settings }: { settings: Settings }) {
     return { ...full, notes, bars: full.bars.filter((b) => b.number >= from && b.number <= to) };
   }, [full, from, to]);
   const chosen = useMemo(() => (ranged ? { ...ranged, notes: ranged.notes.filter((n) => hands === "both" || n.hand === hands) } : null), [ranged, hands]);
-  const fing = useMemo(() => (ranged ? fingerScore(ranged.notes, size, fixed) : null), [ranged, size, fixed]);
-  const fingers = useMemo(() => ({ ...(fing?.L.fingers ?? {}), ...(fing?.R.fingers ?? {}) }), [fing]);
-  const flags = useMemo(() => [...(fing?.L.flags ?? []), ...(fing?.R.flags ?? [])].filter((f) => chosen?.notes.some((n) => n.id === f.noteId)), [fing, chosen]);
+  // Finger the whole piece once (full layer, all bars) so a note keeps its finger in every layer and bar range.
+  const piece = useMemo(() => (score ? fingerPiece(score, size, fixed) : null), [score, size, fixed]);
+  const fing = useMemo(() => (piece && chosen ? forNotes(piece, chosen.notes, size) : null), [piece, chosen, size]);
+  const fingers = fing?.fingers ?? {};
+  const flags = fing?.flags ?? [];
   const fromTick = ranged?.bars[0]?.start ?? 0;
   // Full score for the chosen bars, with the layer's notes (for the chosen hands) in ink and the rest masked in grey (R9.1).
   const sheetXml = useMemo(() => {
@@ -137,7 +139,7 @@ export function Practice({ settings }: { settings: Settings }) {
       {score && ranged && chosen && fing && (
         <>
           <div className="controls">
-            <label>Layer<select value={level} onChange={(e) => { setLevel(Number(e.target.value) as LayerLevel); setFixed({}); }}>{LAYERS.map((l) => <option key={l.level} value={l.level}>{l.label}</option>)}</select></label>
+            <label>Layer<select value={level} onChange={(e) => setLevel(Number(e.target.value) as LayerLevel)}>{LAYERS.map((l) => <option key={l.level} value={l.level}>{l.label}</option>)}</select></label>
             <label>Hands<select value={hands} onChange={(e) => setHands(e.target.value as HandChoice)}><option value="R">Right only</option><option value="L">Left only</option><option value="both">Both</option></select></label>
             <label>Bars<input type="number" min={1} max={to} value={from} onChange={(e) => setFrom(Math.max(1, Math.min(Number(e.target.value), to)))} />to<input type="number" min={from} max={score.bars.length} value={to} onChange={(e) => setTo(Math.max(from, Math.min(Number(e.target.value), score.bars.length)))} /></label>
             <label>Tempo<input type="range" min={0.5} max={1} step={0.05} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /><span>{Math.round(speed * 100)}%</span></label>
