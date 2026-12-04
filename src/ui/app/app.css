@@ -139,3 +139,7 @@ button.big { font-size: 1.05rem; padding: .75rem 1.3rem; }
 .roll .note.added { stroke: #c2410c; stroke-width: 3; }
 .layerdiff { font-family: system-ui; font-size: .9rem; background: #fdf0e6; border: 1px solid #f3c9ad; border-radius: 10px; padding: .6rem .9rem; margin: .6rem 0; }
 .layerdiff .diffbars { display: flex; flex-wrap: wrap; gap: .3rem .9rem; margin-top: .35rem; }
+.credits table { width: 100%; border-collapse: collapse; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: .92rem; }
+.credits th, .credits td { text-align: left; vertical-align: top; padding: .6rem .7rem .6rem 0; border-bottom: 1px solid var(--line); }
+.credits th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+.credits a { color: var(--accent); }

@@ -7,9 +7,15 @@ export interface KeyEvent { key: string; downMs: number; upMs: number | null } /
 export type Grade = "perfect" | "good" | "early" | "late" | "missed";
 export interface Windows { perfect: number; good: number; match: number } // ms; a press beyond `match` is not this note's
 export const DEFAULT_WINDOWS: Windows = { perfect: 50, good: 120, match: 300 };
+export const SPACE_TOGETHER_MS = 30; // thumbs struck within this gap share one Space press
 export const HOLD_OK = 0.75; // a note counts as held when the key stays down for at least this share of its length
 
 export interface Judged { id: string; bar: number; grade: Grade; offsetMs: number | null; held: number; sharedThumb: boolean }
+
+/** A Space press may take another thumb note only if it starts together with every note it already played. */
+function spaceFree(served: { startMs: number }[] | undefined, t: Target): boolean {
+  return (served ?? []).every((s) => Math.abs(s.startMs - t.startMs) <= SPACE_TOGETHER_MS);
+}
 
 /** Turn layer notes plus fingering into timed targets. speed 0.5 = half tempo; leadInMs shifts everything later. */
 export function targetsFromNotes(notes: Note[], fingers: Record<string, number>, tempoBpm: number, speed = 1, leadInMs = 0): Target[] {
@@ -41,31 +47,33 @@ function heldShare(t: Target, downMs: number, upMs: number | null, runEndMs: num
 
 /**
  * Match each target to the closest unused press of its key within the match window.
- * Space is shared by both thumbs: one press may serve several thumb notes, and a thumb note
- * whose start falls while Space is already held counts as on time (documented limitation).
+ * Space is shared by both thumbs: one press may serve thumb notes struck together (starts within
+ * SPACE_TOGETHER_MS of the first note it served), never two notes of the same hand further apart.
+ * A thumb note whose start falls while the other hand's thumb holds Space counts as on time (documented limitation).
  */
 export function judgeRun(targets: Target[], events: KeyEvent[], w: Windows = DEFAULT_WINDOWS): Judged[] {
   const runEnd = Math.max(0, ...targets.map((t) => t.endMs), ...events.map((e) => e.upMs ?? e.downMs));
   const used = new Set<number>();
-  const spaceUsed = new Set<number>(); // Space presses that played a thumb note
+  const spaceServed = new Map<number, { hand: Hand; startMs: number }[]>(); // thumb notes each Space press played
   const order = [...targets].sort((a, b) => a.startMs - b.startMs);
   const out = new Map<string, Judged>();
   for (const t of order) {
     let best = -1, bestAbs = Infinity;
     events.forEach((e, i) => {
-      if (e.key !== t.key || (used.has(i) && t.key !== "Space")) return;
+      if (e.key !== t.key) return;
+      if (t.key !== "Space" ? used.has(i) : !spaceFree(spaceServed.get(i), t)) return;
       const d = Math.abs(e.downMs - t.startMs);
       if (d <= w.match && d < bestAbs) { best = i; bestAbs = d; }
     });
     if (best >= 0) {
       const e = events[best]!;
-      if (t.key !== "Space") used.add(best); else spaceUsed.add(best);
+      if (t.key !== "Space") used.add(best); else spaceServed.set(best, [...(spaceServed.get(best) ?? []), { hand: t.hand, startMs: t.startMs }]);
       out.set(t.id, { id: t.id, bar: t.bar, grade: gradeOf(e.downMs - t.startMs, w), offsetMs: e.downMs - t.startMs, held: heldShare(t, e.downMs, e.upMs, runEnd), sharedThumb: false });
       continue;
     }
     // Only a Space press that already played an earlier thumb note counts (the other thumb is holding).
     // A stray early press does not: otherwise pressing far too early would beat pressing slightly early.
-    const holding = t.key === "Space" ? events.find((e, i) => spaceUsed.has(i) && e.downMs < t.startMs && (e.upMs === null || e.upMs > t.startMs)) : undefined;
+    const holding = t.key === "Space" ? events.find((e, i) => spaceServed.get(i)?.some((s) => s.hand !== t.hand) && e.downMs < t.startMs && (e.upMs === null || e.upMs > t.startMs)) : undefined;
     if (holding) {
       out.set(t.id, { id: t.id, bar: t.bar, grade: "perfect", offsetMs: 0, held: heldShare(t, t.startMs, holding.upMs, runEnd), sharedThumb: true });
     } else {

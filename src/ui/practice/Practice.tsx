@@ -147,7 +147,7 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
           </button>
         ))}
         <label className={`piece upload ${pieceId === "upload" ? "on" : ""}`}>
-          <span className="lvl">Your score</span><b>Upload a PDF</b><span>Up to 8 pages, printed music</span>
+          <span className="lvl">Your score</span><b>Upload a PDF</b><span>Up to 8 pages, printed music</span><small>Your PDF is sent to the score-reading service and deleted after the result is fetched.</small>
           <input type="file" accept="application/pdf" onChange={(e) => e.target.files?.[0] && void onUpload(e.target.files[0])} />
         </label>
       </div>
