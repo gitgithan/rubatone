@@ -4,7 +4,7 @@ import { fingerScore } from "../../core/fingering";
 import { makeLayer, type HandChoice } from "../../core/layers";
 import { concatScores, parseMusicXML } from "../../core/score";
 import { PPQ, type LayerLevel, type Score } from "../../core/types";
-import { audio, playNote } from "../../io/audio";
+import { audio, loadPiano, playNote } from "../../io/audio";
 import { EXAMPLES } from "../../io/examples";
 import { pollJob, submitPdf } from "../../io/omr";
 import type { Settings } from "../app/settings";
@@ -33,6 +33,8 @@ export function Practice({ settings }: { settings: Settings }) {
   const [report, setReport] = useState<RunReport | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
   const size = settings.handSize ?? "medium";
+
+  useEffect(() => { void loadPiano(); }, []);
 
   // Load an example piece.
   useEffect(() => {
@@ -69,7 +71,7 @@ export function Practice({ settings }: { settings: Settings }) {
     if (!ranged) return;
     stop();
     const c = audio(), t0 = c.currentTime + 0.15, secPerTick = 60 / ((ranged.tempoBpm || 90) * speed * PPQ);
-    const stops = ranged.notes.map((n) => playNote(n.midi, t0 + (n.start - fromTick) * secPerTick, n.duration * secPerTick, chosen?.notes.includes(n) ? 0.2 : 0.09));
+    const stops = ranged.notes.map((n) => playNote(n.midi, t0 + (n.start - fromTick) * secPerTick, n.duration * secPerTick, chosen?.notes.includes(n) ? 0.55 : 0.25));
     const endTick = Math.max(...ranged.notes.map((n) => n.start + n.duration));
     let raf = 0;
     const tick = () => {

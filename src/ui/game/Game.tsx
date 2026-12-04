@@ -25,7 +25,7 @@ export function Game({ score, accompaniment, fingers, flags, speed, fromTick, on
     const c = audio();
     const t0 = performance.now(), a0 = c.currentTime;
     const secPerTick = 60 / ((score.tempoBpm || 90) * speed * PPQ);
-    const accStops = accompaniment.map((n) => playNote(n.midi, a0 + LEAD_IN / 1000 + (n.start - fromTick) * secPerTick, n.duration * secPerTick, 0.08));
+    const accStops = accompaniment.map((n) => playNote(n.midi, a0 + LEAD_IN / 1000 + (n.start - fromTick) * secPerTick, n.duration * secPerTick, 0.22));
     const events: KeyEvent[] = [];
     const open = new Map<string, { idx: number; stops: (() => void)[] }>();
     const flash = new Map<string, { text: string; at: number }>();
@@ -40,7 +40,7 @@ export function Game({ score, accompaniment, fingers, flags, speed, fromTick, on
       events.push({ key: e.code, downMs: t, upMs: null });
       const near = targets.filter((x) => x.key === e.code && Math.abs(x.startMs - t) <= DEFAULT_WINDOWS.match);
       const pick = e.code === "Space" ? near.filter((x) => Math.abs(x.startMs - t) <= Math.min(...near.map((y) => Math.abs(y.startMs - t))) + 30) : near.sort((a, b) => Math.abs(a.startMs - t) - Math.abs(b.startMs - t)).slice(0, 1);
-      const stops = pick.map((x) => playNote(x.midi, c.currentTime, (x.endMs - x.startMs) / 1000 + 0.05, 0.2));
+      const stops = pick.map((x) => playNote(x.midi, c.currentTime, (x.endMs - x.startMs) / 1000 + 0.05, 0.6));
       flash.set(e.code, { text: pick[0] ? gradeOf(t - pick[0].startMs) : "extra", at: t });
       open.set(e.code, { idx: events.length - 1, stops });
     };
