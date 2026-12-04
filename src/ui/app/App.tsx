@@ -18,7 +18,7 @@ export function App() {
   return (
     <div className="app">
       <header className="top">
-        <a href="#/" className="brand">Rubatone</a>
+        <a href="#/" className="brand"><BrandIcon />Rubatone</a>
         <nav>
           <a href="#/hand" className={route === "hand" ? "on" : ""}>Hand size</a>
           <a href="#/keys" className={route === "keys" ? "on" : ""}>Keyboard check</a>
@@ -89,5 +89,18 @@ function Stitch() {
       </div>
       <p className="stitch-cap">left hand 5 4 3 2 · both thumbs on space · right hand 2 3 4 5</p>
     </>
+  );
+}
+
+/** A note with a 1 above it: the finger. */
+function BrandIcon() {
+  return (
+    <svg className="brandicon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#7c6cf0" />
+      <text x="16" y="12" textAnchor="middle" fontFamily="Space Grotesk Variable, system-ui, sans-serif" fontWeight="700" fontSize="12" fill="#fff">1</text>
+      <ellipse cx="12" cy="25" rx="4.6" ry="3.4" transform="rotate(-20 12 25)" fill="#fff" />
+      <path d="M15.8 24.2V14.5" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M15.8 14.5c1.2 3.2 5.6 3.6 5.6 7.4" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
   );
 }

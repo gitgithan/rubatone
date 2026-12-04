@@ -30,15 +30,11 @@ a { color: var(--accent); }
 .app { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem 4rem; }
 .top { display: flex; align-items: center; gap: 1.8rem; padding: 1rem 0; border-bottom: 1px solid var(--line-soft); }
 .brand { display: inline-flex; align-items: center; gap: .55rem; font: 700 1.35rem var(--sans); letter-spacing: -.02em; color: var(--ink); text-decoration: none; }
-.brand::before {
-  content: ""; width: 26px; height: 22px; border-radius: 4px;
-  background: linear-gradient(90deg, var(--ink) 0 22%, transparent 22% 26%, var(--ink) 26% 48%, transparent 48% 52%, var(--ink) 52% 74%, transparent 74% 78%, var(--ink) 78%);
-  box-shadow: inset 0 -5px 0 var(--accent2);
-}
+
 nav { display: flex; gap: .3rem; flex: 1; }
 nav a { color: var(--muted); text-decoration: none; padding: .4rem .75rem; border-radius: 8px; font-weight: 500; transition: color .15s, background .15s; }
 nav a:hover { color: var(--ink); background: var(--card); }
-nav a.on { color: #fff; background: linear-gradient(90deg, var(--accent), #9a7cf5); box-shadow: 0 6px 18px rgba(124,108,240,.35); }
+nav a.on { color: #fff; background: var(--accent); }
 .chip { font: 500 .8rem var(--mono); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: .3rem .8rem; color: var(--muted); }
 h1 { font-size: 2.1rem; margin: 1.6rem 0 .6rem; line-height: 1.1; letter-spacing: -.03em; }
 h2 { margin: .3rem 0; letter-spacing: -.02em; }
@@ -51,7 +47,7 @@ p { line-height: 1.6; max-width: 68ch; }
 
 /* --- home --- */
 .home h1 { font-size: clamp(2.4rem, 5vw, 3.8rem); margin-top: 3rem; max-width: 16ch; }
-.home h1 em { font-style: normal; background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.home h1 em { font-style: normal; color: var(--accent); }
 .stitch { display: flex; align-items: flex-end; gap: 0; margin: 2.2rem 0 .6rem; user-select: none; }
 .stitch .pk { width: 46px; height: 150px; background: linear-gradient(#ffffff, #efe9ff); border: 1px solid #cfc6ec; border-radius: 0 0 6px 6px; position: relative; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; }
 .stitch .pk.blk { width: 28px; height: 92px; margin: 0 -14px; z-index: 1; align-self: flex-start; background: linear-gradient(#4a4780, #2b2a4c); border-radius: 0 0 4px 4px; }
@@ -79,8 +75,8 @@ button { font-size: .92rem; font-weight: 500; padding: .55rem 1rem; border-radiu
 button:hover { border-color: var(--muted); background: var(--raise); }
 button:active { transform: translateY(1px); }
 button:disabled { opacity: .5; cursor: default; }
-button.primary { background: linear-gradient(90deg, var(--accent), #a07cf6 60%, var(--accent2)); border-color: transparent; color: #fff; font-weight: 700; box-shadow: 0 8px 22px rgba(124,108,240,.35); }
-button.primary:hover { filter: brightness(1.06); background: linear-gradient(90deg, var(--accent), #a07cf6 60%, var(--accent2)); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+button.primary:hover { background: #6a59e6; border-color: #6a59e6; }
 button.big { font-size: 1.05rem; padding: .75rem 1.3rem; }
 select, input[type=number], input[type=text] { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; }
 .warn { background: #fff6e3; border: 1px solid #f1d49a; color: #7a5200; padding: .6rem .9rem; border-radius: 9px; }
@@ -254,7 +250,7 @@ button.jump.on { background: rgba(157, 140, 255, .22); }
 .seg { display: flex; gap: 2px; padding: 3px; background: #efe9ff; border: 1px solid var(--line); border-radius: 14px; }
 .seg button { flex: 1; padding: .42rem .3rem; border: 0; border-radius: 11px; background: transparent; color: var(--muted); font-size: .82rem; }
 .seg button:hover { background: #e4dcff; color: var(--ink); }
-.seg button.on { background: var(--accent); color: #fff; font-weight: 700; box-shadow: 0 4px 12px rgba(124,108,240,.35); }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 700; }
 .seg.hands button.on.L { background: var(--left); }
 .seg.hands button.on.R { background: var(--right); }
 .layers { display: flex; flex-direction: column; gap: 3px; }
@@ -316,3 +312,4 @@ button.jump.on { background: rgba(157, 140, 255, .22); }
 .pieceitem.upload span { display: none; }
 .pieceitem.upload b::after { content: ' (printed music, up to 8 pages)'; font-weight: 400; color: var(--muted); font-size: .76rem; }
 .pieceitem span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brandicon { display: block; }
