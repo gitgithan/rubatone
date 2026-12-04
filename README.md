@@ -18,9 +18,9 @@
 | ![Octave Climb: the notes whose finger changes between a small and a large hand are orange](docs/images/diff-hand-size.png) | ![Moonlight Sonata at layer 2: the notes this layer adds over layer 1 are orange, the notes still masked are grey](docs/images/diff-layer.png) |
 | **Fingers that change, small vs large hand.** 8 notes in Octave Climb get a different finger for a large hand; a list gives both ("Bar 1, E5: small 5, large 4"). | **What this layer adds.** Layer 2 of Moonlight adds 4 notes to layer 1 (bar 3 +1, bar 4 +1, bar 5 +2). Grey notes are not in this layer yet; the same notes are outlined on the piano roll. |
 
-**Flags before you play.** Click one flagged passage and its bar is highlighted on both the sheet and the roll, with that note picked out so you can change its finger:
+**Flags before you play.** The hard spots are listed in plain words ("Bar 2: G♯4, thumb on a black key"). Click one and its bar is shaded on both the sheet and the roll, with that note picked out so you can change its finger. Octave Climb with a small hand has three:
 
-![Nocturne at layer 4: one flag clicked, its bar shaded on the sheet and the piano roll](docs/images/flag-click.png)
+![Octave Climb, small hand: three flags listed in words; the first is clicked and its bar is shaded on the sheet and the roll](docs/images/flag-click.png)
 
 **Play it, then see how it went.** The falling-note game uses nine keys, one per finger. At the end the report shows accuracy per bar and at most three things to fix. (This run was played by a script, not a person.)
 
