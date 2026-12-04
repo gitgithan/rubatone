@@ -1,0 +1,1103 @@
+{
+"about": "Shared by tests/core/staves-parity.test.ts and services/omr/test_staves_guard.py. A case is a row-darkness vector: `length` rows, all 0 except `runs` [[start_row, n_rows, darkness]] (later runs take the max). `expected` is the number of staves a person would count. `pending`, if present, names an open bug (see .kiro/specs/sheet-music-guard/bugfix.md): both suites expect the case to FAIL until it is fixed. None are open.",
+"cases": [
+{
+"name": "empty",
+"why": "no rows at all",
+"dpi": 300,
+"length": 0,
+"runs": [],
+"expected": 0
+},
+{
+"name": "blank_page",
+"why": "white page",
+"dpi": 300,
+"length": 1000,
+"runs": [],
+"expected": 0
+},
+{
+"name": "one_staff_300dpi",
+"why": "one staff, 24 px spacing, 2 px lines, 85% wide",
+"dpi": 300,
+"length": 400,
+"runs": [
+[
+100,
+2,
+0.85
+],
+[
+124,
+2,
+0.85
+],
+[
+148,
+2,
+0.85
+],
+[
+172,
+2,
+0.85
+],
+[
+196,
+2,
+0.85
+]
+],
+"expected": 1
+},
+{
+"name": "one_staff_150dpi_small",
+"why": "pocket-score staff at 150 dpi: 7 px spacing, 1 px lines",
+"dpi": 150,
+"length": 200,
+"runs": [
+[
+50,
+1,
+0.8
+],
+[
+57,
+1,
+0.8
+],
+[
+64,
+1,
+0.8
+],
+[
+71,
+1,
+0.8
+],
+[
+78,
+1,
+0.8
+]
+],
+"expected": 1
+},
+{
+"name": "one_staff_600dpi",
+"why": "scan at 600 dpi: 48 px spacing, 4 px lines",
+"dpi": 600,
+"length": 800,
+"runs": [
+[
+100,
+4,
+0.85
+],
+[
+148,
+4,
+0.85
+],
+[
+196,
+4,
+0.85
+],
+[
+244,
+4,
+0.85
+],
+[
+292,
+4,
+0.85
+]
+],
+"expected": 1
+},
+{
+"name": "grand_staff",
+"why": "treble and bass staves, bass starts 3 spaces under treble",
+"dpi": 300,
+"length": 600,
+"runs": [
+[
+50,
+2,
+0.85
+],
+[
+74,
+2,
+0.85
+],
+[
+98,
+2,
+0.85
+],
+[
+122,
+2,
+0.85
+],
+[
+146,
+2,
+0.85
+],
+[
+218,
+2,
+0.85
+],
+[
+242,
+2,
+0.85
+],
+[
+266,
+2,
+0.85
+],
+[
+290,
+2,
+0.85
+],
+[
+314,
+2,
+0.85
+]
+],
+"expected": 2
+},
+{
+"name": "three_systems",
+"why": "three systems of one staff, 8 spaces apart",
+"dpi": 300,
+"length": 1200,
+"runs": [
+[
+100,
+2,
+0.85
+],
+[
+124,
+2,
+0.85
+],
+[
+148,
+2,
+0.85
+],
+[
+172,
+2,
+0.85
+],
+[
+196,
+2,
+0.85
+],
+[
+388,
+2,
+0.85
+],
+[
+412,
+2,
+0.85
+],
+[
+436,
+2,
+0.85
+],
+[
+460,
+2,
+0.85
+],
+[
+484,
+2,
+0.85
+],
+[
+676,
+2,
+0.85
+],
+[
+700,
+2,
+0.85
+],
+[
+724,
+2,
+0.85
+],
+[
+748,
+2,
+0.85
+],
+[
+772,
+2,
+0.85
+]
+],
+"expected": 3
+},
+{
+"name": "four_lines",
+"why": "a staff with one line missing is not a staff",
+"dpi": 300,
+"length": 400,
+"runs": [
+[
+100,
+2,
+0.85
+],
+[
+124,
+2,
+0.85
+],
+[
+148,
+2,
+0.85
+],
+[
+172,
+2,
+0.85
+]
+],
+"expected": 0
+},
+{
+"name": "six_even_lines",
+"why": "six equal evenly spaced lines (ruled paper) are not a staff",
+"dpi": 300,
+"length": 500,
+"runs": [
+[
+100,
+2,
+0.85
+],
+[
+124,
+2,
+0.85
+],
+[
+148,
+2,
+0.85
+],
+[
+172,
+2,
+0.85
+],
+[
+196,
+2,
+0.85
+],
+[
+220,
+2,
+0.85
+]
+],
+"expected": 0
+},
+{
+"name": "lined_paper_9",
+"why": "nine ruled lines",
+"dpi": 300,
+"length": 500,
+"runs": [
+[
+50,
+2,
+0.9
+],
+[
+80,
+2,
+0.9
+],
+[
+110,
+2,
+0.9
+],
+[
+140,
+2,
+0.9
+],
+[
+170,
+2,
+0.9
+],
+[
+200,
+2,
+0.9
+],
+[
+230,
+2,
+0.9
+],
+[
+260,
+2,
+0.9
+],
+[
+290,
+2,
+0.9
+]
+],
+"expected": 0
+},
+{
+"name": "table_7_rules",
+"why": "a table with 6 rows has 7 equal rules",
+"dpi": 300,
+"length": 500,
+"runs": [
+[
+50,
+2,
+0.9
+],
+[
+86,
+2,
+0.9
+],
+[
+122,
+2,
+0.9
+],
+[
+158,
+2,
+0.9
+],
+[
+194,
+2,
+0.9
+],
+[
+230,
+2,
+0.9
+],
+[
+266,
+2,
+0.9
+]
+],
+"expected": 0
+},
+{
+"name": "black_box",
+"why": "a 12 px thick black bar is not a line",
+"dpi": 300,
+"length": 400,
+"runs": [
+[
+100,
+12,
+1.0
+],
+[
+120,
+12,
+1.0
+],
+[
+140,
+12,
+1.0
+],
+[
+160,
+12,
+1.0
+],
+[
+180,
+12,
+1.0
+]
+],
+"expected": 0
+},
+{
+"name": "line_exactly_6px_thick",
+"why": "thickest run still counted as a line at 300 dpi",
+"dpi": 300,
+"length": 400,
+"runs": [
+[
+100,
+6,
+0.85
+],
+[
+124,
+6,
+0.85
+],
+[
+148,
+6,
+0.85
+],
+[
+172,
+6,
+0.85
+],
+[
+196,
+6,
+0.85
+]
+],
+"expected": 1
+},
+{
+"name": "line_7px_thick",
+"why": "one row over the limit: not a line",
+"dpi": 300,
+"length": 400,
+"runs": [
+[
+100,
+7,
+0.85
+],
+[
+124,
+7,
+0.85
+],
+[
+148,
+7,
+0.85
+],
+[
+172,
+7,
+0.85
+],
+[
+196,
+7,
+0.85
+]
+],
+"expected": 0
+},
+{
+"name": "line_exactly_min_frac",
+"why": "darkness exactly 0.4 counts (>=)",
+"dpi": 300,
+"length": 400,
+"runs": [
+[
+100,
+2,
+0.4
+],
+[
+124,
+2,
+0.4
+],
+[
+148,
+2,
+0.4
+],
+[
+172,
+2,
+0.4
+],
+[
+196,
+2,
+0.4
+]
+],
+"expected": 1
+},
+{
+"name": "moonlight_crop",
+"why": "staff then a fainter beam one space under it (existing regression)",
+"dpi": 300,
+"length": 528,
+"runs": [
+[
+310,
+3,
+0.91
+],
+[
+331,
+3,
+0.91
+],
+[
+352,
+3,
+0.91
+],
+[
+372,
+3,
+0.91
+],
+[
+393,
+3,
+0.91
+],
+[
+413,
+4,
+0.44
+]
+],
+"expected": 1
+},
+{
+"name": "staff_with_notes_and_ledgers",
+"why": "noteheads and stems fill between the lines, ledger lines above and below",
+"dpi": 300,
+"length": 500,
+"runs": [
+[
+100,
+2,
+0.85
+],
+[
+124,
+2,
+0.85
+],
+[
+148,
+2,
+0.85
+],
+[
+172,
+2,
+0.85
+],
+[
+196,
+2,
+0.85
+],
+[
+110,
+10,
+0.25
+],
+[
+130,
+12,
+0.3
+],
+[
+150,
+9,
+0.2
+],
+[
+76,
+1,
+0.06
+],
+[
+52,
+1,
+0.05
+],
+[
+220,
+1,
+0.05
+],
+[
+246,
+1,
+0.04
+]
+],
+"expected": 1
+},
+{
+"name": "staff_with_title_rule",
+"why": "a title underline three spaces above the staff",
+"dpi": 300,
+"length": 500,
+"runs": [
+[
+40,
+2,
+0.9
+],
+[
+112,
+2,
+0.85
+],
+[
+136,
+2,
+0.85
+],
+[
+160,
+2,
+0.85
+],
+[
+184,
+2,
+0.85
+],
+[
+208,
+2,
+0.85
+]
+],
+"expected": 1
+},
+{
+"name": "beam_far_below",
+"why": "beam two spaces under the staff, half as wide as the lines",
+"dpi": 300,
+"length": 600,
+"runs": [
+[
+100,
+2,
+0.9
+],
+[
+124,
+2,
+0.9
+],
+[
+148,
+2,
+0.9
+],
+[
+172,
+2,
+0.9
+],
+[
+196,
+2,
+0.9
+],
+[
+244,
+5,
+0.45
+]
+],
+"expected": 1
+},
+{
+"name": "text_page_runs",
+"why": "paragraph: x-height and baseline strokes of 12 lines, peak 0.35",
+"dpi": 300,
+"length": 800,
+"runs": [
+[
+50,
+3,
+0.35
+],
+[
+75,
+3,
+0.35
+],
+[
+100,
+3,
+0.35
+],
+[
+125,
+3,
+0.35
+],
+[
+150,
+3,
+0.35
+],
+[
+175,
+3,
+0.35
+],
+[
+200,
+3,
+0.35
+],
+[
+225,
+3,
+0.35
+],
+[
+250,
+3,
+0.35
+],
+[
+275,
+3,
+0.35
+],
+[
+300,
+3,
+0.35
+],
+[
+325,
+3,
+0.35
+],
+[
+350,
+3,
+0.35
+],
+[
+375,
+3,
+0.35
+],
+[
+400,
+3,
+0.35
+],
+[
+425,
+3,
+0.35
+],
+[
+450,
+3,
+0.35
+],
+[
+475,
+3,
+0.35
+],
+[
+500,
+3,
+0.35
+],
+[
+525,
+3,
+0.35
+],
+[
+550,
+3,
+0.35
+],
+[
+575,
+3,
+0.35
+],
+[
+600,
+3,
+0.35
+],
+[
+625,
+3,
+0.35
+]
+],
+"expected": 0
+},
+{
+"name": "text_bold_strokes",
+"why": "bold small print: 6 lines with strokes at 0.5 (even count, 12 runs)",
+"dpi": 300,
+"length": 800,
+"runs": [
+[
+50,
+2,
+0.5
+],
+[
+70,
+2,
+0.5
+],
+[
+90,
+2,
+0.5
+],
+[
+110,
+2,
+0.5
+],
+[
+130,
+2,
+0.5
+],
+[
+150,
+2,
+0.5
+],
+[
+170,
+2,
+0.5
+],
+[
+190,
+2,
+0.5
+],
+[
+210,
+2,
+0.5
+],
+[
+230,
+2,
+0.5
+],
+[
+250,
+2,
+0.5
+],
+[
+270,
+2,
+0.5
+]
+],
+"expected": 0
+},
+{
+"name": "beam_touching_line",
+"why": "a 5 px beam at 0.5 hangs from the second line: the merged run is 7 rows",
+"dpi": 300,
+"length": 500,
+"runs": [
+[
+100,
+2,
+0.9
+],
+[
+124,
+2,
+0.9
+],
+[
+148,
+2,
+0.9
+],
+[
+172,
+2,
+0.9
+],
+[
+196,
+2,
+0.9
+],
+[
+126,
+5,
+0.5
+]
+],
+"expected": 1
+},
+{
+"name": "short_last_system",
+"why": "last system with 2 bars: lines cover 33% of the page width",
+"dpi": 300,
+"length": 400,
+"runs": [
+[
+100,
+2,
+0.33
+],
+[
+124,
+2,
+0.33
+],
+[
+148,
+2,
+0.33
+],
+[
+172,
+2,
+0.33
+],
+[
+196,
+2,
+0.33
+]
+],
+"expected": 1
+},
+{
+"name": "short_last_system_150dpi",
+"why": "same at 150 dpi, 34% of the width (the narrowest staff the guard accepts), a few notes between lines",
+"dpi": 150,
+"length": 300,
+"runs": [
+[
+60,
+1,
+0.34
+],
+[
+70,
+1,
+0.34
+],
+[
+80,
+1,
+0.34
+],
+[
+90,
+1,
+0.34
+],
+[
+100,
+1,
+0.34
+],
+[
+66,
+4,
+0.05
+],
+[
+78,
+5,
+0.06
+]
+],
+"expected": 1
+},
+{
+"name": "table_4_rows",
+"why": "a 4-row table has 5 equal rules at 36 px: row darkness alone cannot tell it from a staff. Accepted: homr then finds no notes and keep_readings refuses it",
+"dpi": 300,
+"length": 400,
+"runs": [
+[
+100,
+2,
+0.9
+],
+[
+136,
+2,
+0.9
+],
+[
+172,
+2,
+0.9
+],
+[
+208,
+2,
+0.9
+],
+[
+244,
+2,
+0.9
+]
+],
+"expected": 1
+}
+]
+}

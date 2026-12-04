@@ -137,23 +137,85 @@ class NotSheetMusic(UploadError):
     code = "NOT_SHEET_MUSIC"
 
 
+SKEW_MAX, SKEW_STEP, SKEW_GAIN = 1.0, 0.05, 1.05  # degrees tried either side of level; a tilt must beat level by 5%
+
+
+def row_darkness_deskewed(dark_mask) -> list[float]:
+    """Dark fraction per row after levelling a lightly rotated scan (mirrors rowDarknessDeskewed in src/core/staves).
+
+    `dark_mask` is a 2-D boolean array. A scan rotated by 0.1-0.5 degrees smears each staff line over several rows;
+    try tilts up to 1 degree and keep the one with the sharpest row profile (sum of squares); level wins unless beaten by 5%.
+    """
+    import math
+
+    import numpy as np
+
+    h, w = dark_mask.shape
+    ys, xs = np.nonzero(dark_mask)
+    off = math.ceil(math.tan(math.radians(SKEW_MAX)) * w) + 1
+    n = h + 2 * off
+
+    def profile(slope: float):
+        return np.bincount(np.floor(ys - xs * slope + 0.5).astype(np.int64) + off, minlength=n).astype(np.int64)
+
+    best = profile(0.0)
+    best_score = int((best.astype(np.float64) ** 2).sum()) * SKEW_GAIN
+    for a in range(1, round(SKEW_MAX / SKEW_STEP) + 1):
+        for sign in (1, -1):
+            c = profile(sign * math.tan(math.radians(a * SKEW_STEP)))
+            sc = float((c.astype(np.float64) ** 2).sum())
+            if sc > best_score:
+                best, best_score = c, sc
+    return (best / w).tolist()
+
+
 def find_staves(dark: list[float], dpi: int = 300, min_frac: float = 0.4) -> int:
     """Count five-line staves from the dark fraction of each pixel row (see src/core/staves)."""
-    lines: list[float] = []
-    strength: list[float] = []
+    import math
+
+    low = 0.8 * min_frac  # fainter lines count only as a whole faint staff (see below)
+    max_thick = max(2, 6 * dpi / 300)
+    cand: list[tuple[float, float]] = []  # (row, darkest value)
     y = 0
     while y < len(dark):
-        if dark[y] < min_frac:
+        if dark[y] < low:
             y += 1
             continue
         end = y
-        while end + 1 < len(dark) and dark[end + 1] >= min_frac:
+        while end + 1 < len(dark) and dark[end + 1] >= low:
             end += 1
-        if end - y + 1 <= max(2, 6 * dpi / 300):  # thin runs only: a black box is not a staff line
-            lines.append((y + end) / 2)
-            strength.append(max(dark[y : end + 1]))
+        peak = max(dark[y : end + 1])
+        if end - y + 1 <= max_thick:
+            cand.append(((y + end) / 2, peak))
+        else:
+            # thick run: the line is its darkest rows if everything else in the run is clearly fainter (a beam); a black box has none
+            core, ok, found, a = 0.8 * peak, True, [], y
+            while a <= end:
+                if dark[a] < core:
+                    if dark[a] > 0.7 * peak:
+                        ok = False
+                    a += 1
+                    continue
+                b = a
+                while b + 1 <= end and dark[b + 1] >= core:
+                    b += 1
+                if b - a + 1 <= max_thick:
+                    found.append(((a + b) / 2, peak))
+                else:
+                    ok = False
+                a = b + 1
+            if ok:
+                cand.extend(found)
         y = end + 1
     min_s, max_s = 8 * dpi / 300, 45 * dpi / 300
+    # a much fainter mark between strong lines (a beam inside the staff) is not a line; one with a strong line on one side only still counts against a staff
+    def between_strong(c: tuple[float, float]) -> bool:
+        strong = [o[0] for o in cand if o[1] * 0.7 > c[1] and abs(o[0] - c[0]) <= 3 * max_s]
+        return any(y < c[0] for y in strong) and any(y > c[0] for y in strong)
+
+    kept = [c for c in cand if not between_strong(c)]
+    lines = [c[0] for c in kept]
+    strength = [c[1] for c in kept]
     staves, i = 0, 0
     while i + 4 < len(lines):
         g = [lines[i + k] - lines[i + k - 1] for k in range(1, 5)]
@@ -163,7 +225,14 @@ def find_staves(dark: list[float], dpi: int = 300, min_frac: float = 0.4) -> int
         weakest = min(strength[i : i + 5])  # a fainter neighbour (a beam, a ledger line) does not count against a staff
         apart_before = i == 0 or lines[i] - lines[i - 1] > 1.6 * s or strength[i - 1] < 0.8 * weakest
         apart_after = i + 5 >= len(lines) or lines[i + 5] - lines[i + 4] > 1.6 * s or strength[i + 5] < 0.8 * weakest
-        if even and apart_before and apart_after:
+        faint_ok = True
+        if weakest < min_frac:  # a faint staff (the short last system of a piece): equally dark lines, quiet between them
+            hw = max_thick / 2 + 1
+            faint_ok = max(strength[i : i + 5]) <= 1.15 * weakest
+            for k in range(i, i + 4):
+                if faint_ok and any(dark[y] > 0.6 * weakest for y in range(math.ceil(lines[k] + hw), math.floor(lines[k + 1] - hw) + 1)):
+                    faint_ok = False
+        if even and apart_before and apart_after and faint_ok:
             staves += 1
             i += 5
         else:
@@ -183,7 +252,7 @@ def staves_in_png(png: bytes, dpi: int | None = None) -> int:
 
     g = np.asarray(Image.open(io.BytesIO(png)).convert("L"), dtype=np.uint8)
     dpi = dpi or min(600, max(72, round(g.shape[1] / 8.27)))
-    return find_staves((g < 160).mean(axis=1).tolist(), dpi)
+    return find_staves(row_darkness_deskewed(g < 160), dpi)
 
 
 def keep_readings(xmls: list[str], selections: bool) -> list[str]:
