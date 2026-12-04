@@ -105,24 +105,36 @@ export function Practice({ settings, update }: { settings: Settings; update: (p:
   const playSet = useRef<{ notes: Note[]; loud: Set<string> }>({ notes: [], loud: new Set() });
   playSet.current = { notes: ranged?.notes ?? [], loud: new Set(chosen?.notes.map((n) => n.id) ?? []) };
 
+  // Tempo is read every frame too, so moving the slider while listening changes the speed at once.
+  const spt = useRef(0.01);
+  spt.current = 60 / (((ranged?.tempoBpm) || 90) * speed * PPQ);
+
   const listen = () => {
     if (!ranged) return;
     stop();
-    const c = audio(), t0 = c.currentTime + 0.15, base = fromTick, secPerTick = 60 / ((ranged.tempoBpm || 90) * speed * PPQ);
+    const c = audio();
     const AHEAD = 0.25; // seconds scheduled ahead of the playhead
-    const queued = new Map<string, { stop: () => void; endsAt: number }>();
-    let raf = 0;
+    const queued = new Map<string, { stop: () => void; at: number; endsAt: number }>();
+    // The playhead is a musical clock: tick `t` at audio time `clock`, advancing at the current tempo.
+    let clock = c.currentTime + 0.15, t = fromTick, rate = spt.current, raf = 0;
     const tick = () => {
-      const now = c.currentTime, t = base + (now - t0) / secPerTick, horizon = base + (now + AHEAD - t0) / secPerTick;
+      const now = c.currentTime, secPerTick = spt.current;
+      if (now > clock) { t += (now - clock) / rate; clock = now; }
+      if (secPerTick !== rate) {
+        // Tempo changed: notes queued but not yet sounding are rescheduled at the new speed.
+        for (const [id, q] of queued) if (q.at > now) { q.stop(); queued.delete(id); }
+        rate = secPerTick;
+      }
+      const horizon = t + Math.max(0, now + AHEAD - clock) / rate;
       const { notes, loud } = playSet.current;
       const ids = new Set(notes.map((n) => n.id));
       for (const [id, q] of queued) if (!ids.has(id) && q.endsAt > now) { q.stop(); queued.delete(id); }
       for (const n of notes) {
         if (queued.has(n.id) || n.start < t || n.start >= horizon) continue;
-        const at = t0 + (n.start - base) * secPerTick, dur = n.duration * secPerTick;
-        queued.set(n.id, { stop: playNote(n.midi, at, dur, loud.has(n.id) ? 0.55 : 0.25), endsAt: at + dur });
+        const at = clock + (n.start - t) * rate, dur = n.duration * rate;
+        queued.set(n.id, { stop: playNote(n.midi, at, dur, loud.has(n.id) ? 0.55 : 0.25), at, endsAt: at + dur });
       }
-      const endTick = Math.max(base, ...notes.map((n) => n.start + n.duration));
+      const endTick = Math.max(fromTick, ...notes.map((n) => n.start + n.duration));
       if (t > endTick) { stop(); return; }
       setPlayTick(t); raf = requestAnimationFrame(tick);
     };
