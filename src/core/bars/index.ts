@@ -5,16 +5,21 @@ import type { Bar, Note, Score } from "../types";
 export const STANDARD_DURATIONS: readonly number[] = [
   4 * PPQ, 3 * PPQ, 2 * PPQ, 1.5 * PPQ, PPQ, 0.75 * PPQ, PPQ / 2, PPQ / 4, PPQ / 6,
   PPQ / 3, // triplet eighth
+  (2 * PPQ) / 3, // triplet quarter
+  PPQ / 12, // triplet sixteenth
 ].map(Math.round).sort((a, b) => b - a);
 
 interface Item { note: Note; offset: number; duration: number }
 
 const end = (items: Item[]) => items.reduce((m, i) => Math.max(m, i.offset + i.duration), 0);
 
-/** Try every single-note shortening; return the unique fixed voice, or null. */
+const keyOf = (voices: Item[][]) =>
+  voices.map((v) => v.map((o) => `${o.note.id}:${o.offset}:${o.duration}`).join("|")).join("#");
+const barEnd = (voices: Item[][]) => voices.reduce((m, v) => Math.max(m, end(v)), 0);
+
+/** Try every single-note shortening; return the unique voice that ends exactly at `expected`, or null. */
 function fixVoice(items: Item[], expected: number): Item[] | null {
-  const results = new Map<string, Item[]>();
-  const exact = new Set<string>();
+  const exact = new Map<string, Item[]>();
   for (let i = 0; i < items.length; i++) {
     const it = items[i]!;
     const oldEnd = it.offset + it.duration;
@@ -23,17 +28,45 @@ function fixVoice(items: Item[], expected: number): Item[] | null {
       const delta = it.duration - d;
       const next = items.map((o, j) =>
         j === i ? { ...o, duration: d }
-        : j !== i && o.offset >= oldEnd ? { ...o, offset: o.offset - delta } : o);
-      const e = end(next);
-      if (e > expected) continue;
-      const key = next.map((o) => `${o.note.id}:${o.offset}:${o.duration}`).join("|");
-      results.set(key, next);
-      if (e === expected) exact.add(key);
+        : o.offset >= oldEnd ? { ...o, offset: o.offset - delta } : o);
+      if (end(next) !== expected) continue; // F6: only exact fits are accepted
+      exact.set(keyOf([next]), next);
     }
   }
-  // Prefer candidates that fill the bar exactly; otherwise accept ones that end early.
-  const keys = exact.size > 0 ? [...exact] : [...results.keys()];
-  return keys.length === 1 ? results.get(keys[0]!) ?? null : null;
+  return exact.size === 1 ? [...exact.values()][0]! : null;
+}
+
+/**
+ * Repair an under-full bar. Candidates are single-note lengthenings; only if none fits, the insertion of
+ * one missing rest between two notes of a voice. A fix counts only when the notes then end exactly at
+ * `expected`, and only a unique fix is applied.
+ */
+function fixUnder(voices: Item[][], expected: number): Item[][] | null {
+  const gap = expected - barEnd(voices);
+  const lengthen = new Map<string, Item[][]>();
+  const insert = new Map<string, Item[][]>();
+  voices.forEach((items, v) => {
+    const put = (m: Map<string, Item[][]>, next: Item[]) => {
+      const cand = voices.map((x, k) => (k === v ? next : x));
+      if (barEnd(cand) === expected) m.set(keyOf(cand), cand);
+    };
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i]!;
+      const oldEnd = it.offset + it.duration;
+      for (const d of STANDARD_DURATIONS) {
+        if (d <= it.duration) continue;
+        const delta = d - it.duration;
+        put(lengthen, items.map((o, j) =>
+          j === i ? { ...o, duration: d } : o.offset >= oldEnd ? { ...o, offset: o.offset + delta } : o));
+      }
+    }
+    if (STANDARD_DURATIONS.includes(gap)) {
+      const offsets = [...new Set(items.map((o) => o.offset))].sort((a, b) => a - b).slice(1);
+      for (const at of offsets) put(insert, items.map((o) => (o.offset >= at ? { ...o, offset: o.offset + gap } : o)));
+    }
+  });
+  const pool = lengthen.size > 0 ? lengthen : insert;
+  return pool.size === 1 ? [...pool.values()][0]! : null;
 }
 
 const cmp = (a: Note, b: Note) =>
@@ -60,19 +93,29 @@ export function repairBars(score: Score): Score {
       const l = voices.get(k);
       if (l) l.push(it); else voices.set(k, [it]);
     }
+    const wasReview = bar.status === "needs-review";
     let changed = false;
     let unresolved = false;
-    const finalItems: Item[] = [];
-    for (const items of voices.values()) {
-      items.sort((a, b) => a.offset - b.offset || cmp(a.note, b.note));
-      let cur = items;
-      if (end(cur) > bar.expected) {
-        const fixed = fixVoice(cur, bar.expected);
-        if (fixed) { cur = fixed; changed = true; } else unresolved = true;
+    let lists: Item[][] = [...voices.values()].map((items) => items.sort((a, b) => a.offset - b.offset || cmp(a.note, b.note)));
+    lists = lists.map((cur) => {
+      if (end(cur) <= bar.expected) return cur;
+      const fixed = fixVoice(cur, bar.expected);
+      if (fixed) { changed = true; return fixed; }
+      unresolved = true;
+      return cur;
+    });
+    const e = barEnd(lists);
+    if (!unresolved && e > 0 && e < bar.expected) {
+      if (wasReview) {
+        const fixed = fixUnder(lists, bar.expected);
+        if (fixed) { lists = fixed; changed = true; } else unresolved = true;
+      } else if (bar.number === bars[0]!.number) {
+        // F10: a short first bar is a pickup; its notes sit at the end of the bar so the next bar starts on time.
+        for (const l of lists) for (const it of l) it.offset += bar.expected - e;
       }
-      finalItems.push(...cur);
     }
-    const review = unresolved || bar.status === "needs-review";
+    const finalItems = lists.flat();
+    const review = unresolved || (wasReview && !changed);
     if (review) {
       for (const it of finalItems) {
         if (it.offset + it.duration > bar.expected) {
