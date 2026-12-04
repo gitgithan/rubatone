@@ -12,7 +12,7 @@ export function BarInput({ value, min, max, onChange, label }: { value: number; 
     if (v !== value) onChange(v);
   };
   return (
-    <input type="text" inputMode="numeric" aria-label={label} value={text}
+    <input type="number" min={min} max={max} step={1} aria-label={label} value={text}
       onChange={(e) => {
         const t = e.target.value.replace(/[^0-9]/g, "");
         setText(t);
