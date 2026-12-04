@@ -7,7 +7,7 @@ import { fingerScore } from "../../src/core/fingering";
 import { MASKED_COLOR, noteType, toNotationXML } from "../../src/core/notation";
 import { PPQ, type LayerLevel } from "../../src/core/types";
 
-const PIECES = ["bach_minuet_anh118", "burgmuller_arabesque_op100", "chopin_prelude_op28_4"];
+const PIECES = ["ode_to_joy", "burgmuller_arabesque_op100", "chopin_prelude_op28_4"];
 const load = (p: string) => parseMusicXML(readFileSync(`public/examples/${p}.musicxml`, "utf8"));
 const count = (xml: string, re: RegExp) => (xml.match(re) ?? []).length;
 
@@ -29,9 +29,9 @@ describe("notation", () => {
   });
 
   it("left hand goes on the bass clef staff", () => {
-    const xml = toNotationXML(load("bach_minuet_anh118"), { shown: new Set(), fingers: {} });
+    const xml = toNotationXML(load("ode_to_joy"), { shown: new Set(), fingers: {} });
     expect(xml).toContain('<clef number="2"><sign>F</sign>');
-    expect(parseMusicXML(xml).notes.filter((n) => n.hand === "L").length).toBe(load("bach_minuet_anh118").notes.filter((n) => n.hand === "L").length);
+    expect(parseMusicXML(xml).notes.filter((n) => n.hand === "L").length).toBe(load("ode_to_joy").notes.filter((n) => n.hand === "L").length);
   });
 
   it("names plain and dotted note values", () => {

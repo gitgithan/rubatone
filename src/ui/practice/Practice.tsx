@@ -16,7 +16,7 @@ import { SheetMusic } from "../sheet/SheetMusic";
 import { toNotationXML } from "../../core/notation";
 
 const LAYERS: { level: LayerLevel; label: string }[] = [
-  { level: 1, label: "1 · Melody + bass" }, { level: 2, label: "2 · Melody + bass line" }, { level: 3, label: "3 · Up to 3 notes per hand" }, { level: 4, label: "4 · Full score" },
+  { level: 1, label: "1 · Tune + held bass (about Grade 1)" }, { level: 2, label: "2 · Tune + bass line (about Grade 2)" }, { level: 3, label: "3 · Up to 3 notes per hand (Grade 3 and up)" }, { level: 4, label: "4 · Full score" },
 ];
 
 export function Practice({ settings }: { settings: Settings }) {
