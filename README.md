@@ -24,7 +24,7 @@
 
 ![Octave Climb, small hand: three flags listed in words; the first is clicked and its bar is shaded on the sheet and the roll](docs/images/flag-click.png)
 
-**Play it, then see how it went.** The falling-note game uses nine keys, one per finger. At the end the report shows accuracy per bar and at most three things to fix. (This run was played by a script, not a person.)
+**Play it, then see how it went.** The falling-note game uses nine keys, one per finger. At the end the report shows, for each bar, how many notes you played (the bar's colour) and whether you rushed or dragged (a « or » mark under it), then at most three things to fix. (This run was played by a script, not a person.)
 
 | Play | How it went |
 |---|---|

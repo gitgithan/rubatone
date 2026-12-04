@@ -187,11 +187,15 @@ button.jump.on { background: rgba(157, 140, 255, .22); }
 .big-score b { font: 700 3.4rem var(--mono); color: var(--accent); line-height: 1; }
 .big-score span { font-size: .8rem; color: var(--muted); }
 .facts { line-height: 1.9; }
-.bars { display: flex; gap: 4px; align-items: flex-end; height: 120px; padding: .5rem; background: #fcfaff; border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
+.bars { display: flex; gap: 4px; align-items: flex-end; height: 144px; padding: .5rem; background: #fcfaff; border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
 .bar { position: relative; width: 26px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; flex: none; }
 .bar .fill { width: 100%; border-radius: 4px 4px 0 0; }
 .bar span { font: 10px var(--mono); color: var(--muted); }
-.bar i { position: absolute; top: 0; font: 700 14px var(--sans); color: var(--amber); font-style: normal; }
+.bar .speed { font: 700 13px var(--mono); font-style: normal; height: 18px; line-height: 18px; width: 22px; text-align: center; border-radius: 6px; margin-top: 2px; }
+.speed.hurried, .speedkey.hurried { background: #d9efff; color: #1f6fa8; }
+.speed.dragged, .speedkey.dragged { background: #ead9ff; color: #6a3fc0; }
+.speedkey { display: inline-block; width: 22px; text-align: center; border-radius: 6px; font: 700 13px var(--mono); }
+.legend b { font-weight: 600; margin-right: .3rem; }
 .suggest { line-height: 1.6; }
 .suggest .area { font: 700 .7rem var(--mono); text-transform: uppercase; letter-spacing: .06em; background: var(--accent-soft); color: var(--accent); padding: .1rem .45rem; border-radius: 6px; margin-right: .5rem; }
 .kbwarn { background: #fff6e3; border: 1px solid #f1d49a; border-radius: 10px; padding: .6rem .9rem; font-size: .9rem; max-width: none; }
