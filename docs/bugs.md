@@ -53,3 +53,4 @@ Every defect found while building Rubatone: who or what found it, how, and where
 | "It seems like it's all right hand" | Practice screen defaulted to the right hand only | Fixed: both hands by default (R11.2) |
 | "Lower notes get higher fingers on the right hand" | Partly the left hand's correct mirror fingering; partly real engine defects | Real defects confirmed by Kiro as P1 and P3 |
 | Fingering changed between layers, so learning did not transfer | Fingering was computed per layer | Fixed: computed once on the full score (R9.4) |
+| "Moonlight bar 4, left-hand octave fingered 3-5: impossible" | Span model is linear in finger distance (`natural = REACH × fingers apart / 4`), so 2-5 or 3-5 is allowed to reach most of an octave; outer-finger span is only a soft cost | Open: handed to Kiro (bugfix spec `fingering-finger-span`) |
