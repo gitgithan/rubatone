@@ -6,13 +6,13 @@ import { makeLayer } from "../../src/core/layers";
 import { fingerPiece, forNotes } from "../../src/core/transfer";
 import type { HandSize, LayerLevel } from "../../src/core/types";
 
-const PIECES = ["ode_to_joy", "burgmuller_arabesque_op100", "chopin_prelude_op28_4"];
+const PIECES = ["ode_to_joy", "moonlight_sonata_mvt1", "clair_de_lune"];
 const scores = Object.fromEntries(PIECES.map((p) => [p, parseMusicXML(readFileSync(`public/examples/${p}.musicxml`, "utf8"))]));
 const cfg = { numRuns: 24, seed: 20261204 };
 
 describe("fingering transfers between layers", () => {
   it("regression (shrunk by fast-check): Chopin layer 3, small hand, gives every kept note a finger", () => {
-    const full = scores["chopin_prelude_op28_4"]!, layer = makeLayer(full, 3, "both");
+    const full = parseMusicXML(readFileSync("tests/fixtures/chopin_prelude_op28_4.musicxml", "utf8")), layer = makeLayer(full, 3, "both");
     const shown = forNotes(fingerPiece(full, "small"), layer.notes, "small");
     expect(layer.notes.every((n) => shown.fingers[n.id]! >= 1 && shown.fingers[n.id]! <= 5)).toBe(true);
   });

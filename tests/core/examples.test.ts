@@ -24,3 +24,19 @@ describe("example: Ode to Joy (our arrangement)", () => {
     expect(makeLayer(s, 1, "R").notes.length).toBe(s.notes.filter((n) => n.hand === "R").length);
   });
 });
+
+describe("demo openings: Moonlight Sonata and Clair de Lune", () => {
+  for (const [file, bars, beats, beatType, fifths, notes] of [["moonlight_sonata_mvt1", 6, 2, 2, 4, 95], ["clair_de_lune", 5, 9, 8, -5, 46]] as const) {
+    it(`${file}: about 20 seconds, every bar adds up, both hands, key and metre as published`, () => {
+      const s = parseMusicXML(readFileSync(`public/examples/${file}.musicxml`, "utf8"));
+      expect(s.bars).toHaveLength(bars);
+      expect(s.notes).toHaveLength(notes);
+      expect(s.timeSignature).toEqual({ beats, beatType });
+      expect(s.keyFifths).toBe(fifths);
+      expect(barReport(s)).toMatchObject({ needsReview: 0 });
+      const seconds = (s.bars.reduce((a, b) => a + b.expected, 0) / 1680) * 60 / s.tempoBpm;
+      expect(seconds).toBeGreaterThan(18); expect(seconds).toBeLessThan(27);
+      expect(new Set(s.notes.map((n) => n.hand)).size).toBe(2);
+    });
+  }
+});
