@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as pdfjs from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { bandFromDrag, minBandFraction, normalizeBands, MAX_BANDS, READ_DPI, type Band } from "../../core/crop";
-import { findStaves, rowDarkness } from "../../core/staves";
+import { findStaves, rowDarknessDeskewed } from "../../core/staves";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 type Doc = Awaited<ReturnType<typeof pdfjs.getDocument>["promise"]>;
@@ -19,7 +19,7 @@ async function renderTo(doc: Doc, n: number, width: number, canvas: HTMLCanvasEl
 
 /** Five-line staves on a canvas drawn at `dpi` (R12 guard: is this sheet music?). */
 function stavesOn(c: HTMLCanvasElement, dpi: number): number {
-  return findStaves(rowDarkness(c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data, c.width, c.height), dpi);
+  return findStaves(rowDarknessDeskewed(c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data, c.width, c.height), dpi);
 }
 
 /** Pages (1-based) of the first `pages` that have at least one staff, checked at a low resolution. */
