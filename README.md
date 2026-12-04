@@ -25,7 +25,7 @@ Rubatone is built from parts that were never meant to meet:
 |---|---|---|
 | Printed sheet music | 19th-century engraving, scanned to PDF | Paper made for human eyes, not software |
 | A neural optical music recognizer (homr, ONNX) | Computer-vision research, Python | A heavy model that cannot run in a static web page |
-| A rule-based music reader (Audiveris, Java) | A 20-year-old open-source Java application | Desktop software, run here headless in a container beside the neural one |
+| A rule-based music reader (Audiveris, Java) | A 20-year-old open-source Java application | Desktop software, tried headless in a container beside the neural one (switched off, see docs/omr-comparison.md) |
 | Serverless containers (Modal) | Cloud batch computing | Starts a fresh machine per line of music, then vanishes |
 | A notation engraver (OpenSheetMusicDisplay) | Music publishing | Draws scores; knows nothing about games or hands |
 | A Viterbi fingering search | Speech recognition and algorithms research | Moved here to choose piano fingers |
