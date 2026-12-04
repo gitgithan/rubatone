@@ -8,6 +8,7 @@ import { audio, loadPiano, playNote } from "../../io/audio";
 import { EXAMPLES } from "../../io/examples";
 import { pollJob, submitPdf } from "../../io/omr";
 import type { Settings } from "../app/settings";
+import type { HandSize } from "../../core/types";
 import { Game } from "../game/Game";
 import { ReportView } from "../report/Report";
 import type { RunReport } from "../../core/report";
@@ -19,7 +20,9 @@ const LAYERS: { level: LayerLevel; label: string }[] = [
   { level: 1, label: "1 · Tune + held bass (about Grade 1)" }, { level: 2, label: "2 · Tune + bass line (about Grade 2)" }, { level: 3, label: "3 · Up to 3 notes per hand (Grade 3 and up)" }, { level: 4, label: "4 · Full score" },
 ];
 
-export function Practice({ settings }: { settings: Settings }) {
+const SIZES: { size: HandSize; label: string }[] = [{ size: "small", label: "Small" }, { size: "medium", label: "Medium" }, { size: "large", label: "Large" }];
+
+export function Practice({ settings, update }: { settings: Settings; update: (p: Partial<Settings>) => void }) {
   const [pieceId, setPieceId] = useState(EXAMPLES[0]!.id);
   const [score, setScore] = useState<Score | null>(null);
   const [loadMsg, setLoadMsg] = useState<string | null>(null);
@@ -33,6 +36,7 @@ export function Practice({ settings }: { settings: Settings }) {
   const [playTick, setPlayTick] = useState<number | null>(null);
   const [mode, setMode] = useState<"preview" | "game" | "report">("preview");
   const [view, setView] = useState<"sheet" | "roll">("sheet");
+  const [compare, setCompare] = useState(false);
   const [report, setReport] = useState<RunReport | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
   const size = settings.handSize ?? "medium";
@@ -65,13 +69,20 @@ export function Practice({ settings }: { settings: Settings }) {
   const fing = useMemo(() => (piece && chosen ? forNotes(piece, chosen.notes, size) : null), [piece, chosen, size]);
   const fingers = fing?.fingers ?? {};
   const flags = fing?.flags ?? [];
+  // Compare: which shown notes get a different finger for a small hand than for a large one.
+  const sizeDiff = useMemo(() => {
+    if (!compare || !score || !chosen) return [];
+    const sm = forNotes(fingerPiece(score, "small", fixed), chosen.notes, "small");
+    const lg = forNotes(fingerPiece(score, "large", fixed), chosen.notes, "large");
+    return chosen.notes.filter((n) => sm.fingers[n.id] !== lg.fingers[n.id]).map((n) => ({ n, small: sm.fingers[n.id]!, large: lg.fingers[n.id]! }));
+  }, [compare, score, chosen, fixed]);
   const fromTick = ranged?.bars[0]?.start ?? 0;
   // Full score for the chosen bars, with the layer's notes (for the chosen hands) in ink and the rest masked in grey (R9.1).
   const sheetXml = useMemo(() => {
     if (!score || !chosen) return "";
     const inRange = { ...score, notes: score.notes.filter((n) => n.bar >= from && n.bar <= to), bars: score.bars.filter((b) => b.number >= from && b.number <= to) };
-    return toNotationXML(inRange, { shown: new Set(chosen.notes.map((n) => n.id)), fingers });
-  }, [score, chosen, fingers, from, to]);
+    return toNotationXML(inRange, { shown: new Set(chosen.notes.map((n) => n.id)), fingers, highlight: new Set(sizeDiff.map((d) => d.n.id)) });
+  }, [score, chosen, fingers, from, to, sizeDiff]);
   const bars = score ? barReport(score) : null;
   const sel = selected ? ranged?.notes.find((n) => n.id === selected) : undefined;
 
@@ -143,7 +154,11 @@ export function Practice({ settings }: { settings: Settings }) {
             <label>Hands<select value={hands} onChange={(e) => setHands(e.target.value as HandChoice)}><option value="R">Right only</option><option value="L">Left only</option><option value="both">Both</option></select></label>
             <label>Bars<input type="number" min={1} max={to} value={from} onChange={(e) => setFrom(Math.max(1, Math.min(Number(e.target.value), to)))} />to<input type="number" min={from} max={score.bars.length} value={to} onChange={(e) => setTo(Math.max(from, Math.min(Number(e.target.value), score.bars.length)))} /></label>
             <label>Tempo<input type="range" min={0.5} max={1} step={0.05} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /><span>{Math.round(speed * 100)}%</span></label>
-            <span className="chip">Fingering for a {size} hand{settings.handSize ? "" : " (default; measure yours)"}</span>
+            <span className="sizes">Hand
+              {SIZES.map((s) => <button key={s.size} className={size === s.size ? "on" : ""} onClick={() => update({ handSize: s.size })}>{s.label}</button>)}
+              <a href="#/hand" className="muted">measure</a>
+            </span>
+            <label className="cmp"><input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} />Compare small vs large</label>
           </div>
           <div className="summary">
             <b>{score.title}</b> · {score.timeSignature.beats}/{score.timeSignature.beatType} · {score.tempoBpm} bpm · {chosen.notes.length} notes to play
@@ -154,6 +169,16 @@ export function Practice({ settings }: { settings: Settings }) {
             <span className="muted">Black notes are this layer, with fingers. Grey notes are masked for now: they show where the full piece adds more.</span></div>
           {view === "sheet" ? <SheetMusic xml={sheetXml} tick={playTick} fromTick={fromTick} /> : <PianoRoll score={chosen} fingers={fingers} flags={flags} playTick={playTick} selected={selected} onSelect={setSelected} fromTick={fromTick} />}
           {view === "roll" && <div className="legend"><span className="sw R" /> right hand <span className="sw L" /> left hand <span className="sw flag" /> flagged before you play · numbers are fingers (1 = thumb) · click a note to change its finger</div>}
+          {compare && (
+            <div className="sizediff">
+              {sizeDiff.length === 0 ? <span>Small and large hands use the same fingers in these bars.</span> : (
+                <>
+                  <b>{sizeDiff.length} note{sizeDiff.length > 1 ? "s" : ""} change finger with hand size</b> (orange on the sheet; numbers shown for a {size} hand):
+                  <ul>{sizeDiff.slice(0, 10).map(({ n, small, large }) => <li key={n.id}>Bar {n.bar}, {noteName(n.midi)} ({n.hand === "L" ? "left" : "right"}): small <b>{small}</b>, large <b>{large}</b></li>)}</ul>
+                </>
+              )}
+            </div>
+          )}
           {sel && (
             <div className="override">
               {noteName(sel.midi)} in bar {sel.bar}, {sel.hand === "L" ? "left" : "right"} hand. Finger:

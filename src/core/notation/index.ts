@@ -5,6 +5,7 @@ import { PPQ, type Note, type Score } from "../types";
 const FLAT: [string, number][] = [["C", 0], ["D", -1], ["D", 0], ["E", -1], ["E", 0], ["F", 0], ["G", -1], ["G", 0], ["A", -1], ["A", 0], ["B", -1], ["B", 0]];
 const SHARP: [string, number][] = [["C", 0], ["C", 1], ["D", 0], ["D", 1], ["E", 0], ["F", 0], ["F", 1], ["G", 0], ["G", 1], ["A", 0], ["A", 1], ["B", 0]];
 export const MASKED_COLOR = "#B8B2A7";
+export const HIGHLIGHT_COLOR = "#C2410C";
 
 export interface NoteValue { ticks: number; type: string; dot: boolean; triplet: boolean }
 // Largest first; plain and dotted values before triplets so ordinary rhythms are never spelled as tuplets.
@@ -39,7 +40,7 @@ export function splitValues(ticks: number): NoteValue[] | null {
 }
 
 interface Seg { note: Note; start: number; end: number; tieStop: boolean; tieStart: boolean }
-export interface NotationOptions { shown: Set<string>; fingers: Record<string, number>; maskedColor?: string }
+export interface NotationOptions { shown: Set<string>; fingers: Record<string, number>; maskedColor?: string; highlight?: Set<string> }
 
 /** Segments of each note inside one bar (a note held over a barline continues, tied, in the next bar). */
 function segmentsIn(notes: Note[], barStart: number, barEnd: number): Seg[] {
@@ -63,7 +64,7 @@ function voicesOf(segs: Seg[]): Seg[][][] {
   return voices.map((v) => v.chords);
 }
 
-export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASKED_COLOR }: NotationOptions): string {
+export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASKED_COLOR, highlight }: NotationOptions): string {
   const spell = score.keyFifths >= 0 ? SHARP : FLAT;
   const o: string[] = [];
   const valueXml = (v: NoteValue) => `<type>${v.type}</type>${v.dot ? "<dot/>" : ""}${v.triplet ? "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>" : ""}`;
@@ -109,12 +110,13 @@ export function toNotationXML(score: Score, { shown, fingers, maskedColor = MASK
             pos += v.ticks;
             chord.forEach((seg, ci) => {
               const n = seg.note, [step, alter] = spell[n.midi % 12]!, on = shown.has(n.id), f = fingers[n.id];
+              const color = !on ? maskedColor : highlight?.has(n.id) ? HIGHLIGHT_COLOR : null;
               const tStop = pi > 0 || seg.tieStop, tStart = pi < parts.length - 1 || seg.tieStart;
               const ties = `${tStop ? '<tie type="stop"/>' : ""}${tStart ? '<tie type="start"/>' : ""}`;
               const tied = `${tStop ? '<tied type="stop"/>' : ""}${tStart ? '<tied type="start"/>' : ""}`;
-              const finger = on && f && pi === 0 && !seg.tieStop ? `<technical><fingering placement="${hand === "R" ? "above" : "below"}">${f}</fingering></technical>` : "";
-              o.push(`<note${on ? "" : ` color="${maskedColor}"`}>${ci > 0 ? "<chord/>" : ""}<pitch><step>${step}</step>${alter ? `<alter>${alter}</alter>` : ""}<octave>${Math.floor(n.midi / 12) - 1}</octave></pitch>`
-                + `<duration>${Math.round(v.ticks)}</duration>${ties}<voice>${voice}</voice>${v.type ? valueXml(v) : ""}${on ? "" : `<notehead color="${maskedColor}">normal</notehead>`}<staff>${staff}</staff>`
+              const finger = on && f && pi === 0 && !seg.tieStop ? `<technical><fingering placement="${hand === "R" ? "above" : "below"}"${color ? ` color="${color}"` : ""}>${f}</fingering></technical>` : "";
+              o.push(`<note${color ? ` color="${color}"` : ""}>${ci > 0 ? "<chord/>" : ""}<pitch><step>${step}</step>${alter ? `<alter>${alter}</alter>` : ""}<octave>${Math.floor(n.midi / 12) - 1}</octave></pitch>`
+                + `<duration>${Math.round(v.ticks)}</duration>${ties}<voice>${voice}</voice>${v.type ? valueXml(v) : ""}${color ? `<notehead color="${color}">normal</notehead>` : ""}<staff>${staff}</staff>`
                 + (tied || finger || (tuplet && ci === 0) ? `<notations>${tied}${ci === 0 ? tuplet : ""}${finger}</notations>` : "") + `</note>`);
             });
           });

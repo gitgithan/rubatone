@@ -67,6 +67,17 @@ describe("notation", () => {
     expect(stops).toBe(starts);
   });
 
+  it("property: highlighted notes (fingers that differ by hand size) are orange only where shown", () => {
+    fc.assert(fc.property(fc.constantFrom(...PIECES), fc.constantFrom<LayerLevel>(1, 4), (p, lvl) => {
+      const full = load(p), layer = makeLayer(full, lvl, "both");
+      const shown = new Set(layer.notes.map((n) => n.id));
+      const highlight = new Set(full.notes.filter((_, i) => i % 3 === 0).map((n) => n.id));
+      const xml = toNotationXML(full, { shown, fingers: {}, highlight });
+      const heads = xml.split("<note").filter((x) => x.includes("<pitch>") && !x.includes('<tie type="stop"/>'));
+      expect(heads.filter((x) => x.includes('color="#C2410C"')).length).toBe([...highlight].filter((id) => shown.has(id)).length);
+    }), { numRuns: 6, seed: 20261204 });
+  });
+
   it("names plain and dotted note values", () => {
     expect(noteType(PPQ)).toEqual({ type: "quarter", dot: false });
     expect(noteType(3 * PPQ)).toEqual({ type: "half", dot: true });

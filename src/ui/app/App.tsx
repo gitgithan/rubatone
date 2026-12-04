@@ -30,7 +30,7 @@ export function App() {
         {route === "home" && <Home handSize={settings.handSize} />}
         {route === "hand" && <HandSizeCheck settings={settings} update={update} />}
         {route === "keys" && <KeyCheck />}
-        {route === "practice" && <Practice settings={settings} />}
+        {route === "practice" && <Practice settings={settings} update={update} />}
       </main>
     </div>
   );
