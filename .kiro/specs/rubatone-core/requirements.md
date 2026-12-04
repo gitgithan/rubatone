@@ -1,4 +1,4 @@
-# Rubatone: Requirements (draft 1)
+# Rubatone: Requirements (draft 2)
 
 Rubatone helps piano learners get a piece into their hands faster. It reads a PDF score, simplifies it in steps, shows a fingering that fits the learner's hand before they play, and trains rhythm and finger order on a computer keyboard for people without a piano.
 
@@ -21,30 +21,33 @@ Rubatone helps piano learners get a piece into their hands faster. It reads a PD
 2. When a bar's note durations do not add up to the time signature, the system shall repair the bar when a single most likely fix exists, and otherwise mark the bar as needing review.
 3. When the user opens a bar marked for review, the system shall let the user correct pitches and durations and shall replay the corrected bar.
 4. If the PDF cannot be read, then the system shall say so and offer the bundled example pieces.
-5. The system shall include example pieces at several levels, each with its source and license shown.
+5. The system shall include three example pieces at three levels (easy: Bach Minuet BWV Anh. 118; middle: Burgmuller L'Arabesque Op. 100; harder, chord-heavy: Chopin Prelude Op. 28 No. 4), each with its source and license shown.
 
 ### R2 Layers (fewer notes)
 1. The system shall offer layers of every Score, from fewest to most notes.
 2. When the user selects a layer, the system shall keep the bar lengths, the key, and the tempo of the original.
 3. The notes of a simpler layer shall be a subset of, or a documented reduction of, the notes of the next fuller layer.
-4. The user shall be able to choose each hand separately.
+4. The user shall be able to choose each hand separately (left only, right only, both).
+5. Layer 1 shall have no more than one note sounding at a time per hand.
 
 ### R3 Listen
 1. When the user presses play on any layer, the system shall play it in the browser at an adjustable tempo.
 2. While playing, the system shall highlight the current note and finger.
 
 ### R4 Fingering before playing
-1. When a layer is chosen, the system shall assign a finger to every note for the chosen hand size (small, medium, large).
+1. When a layer is chosen, the system shall assign a finger to every note for the chosen hand size: small (comfortable reach of an octave, 12 semitones), medium (a ninth, 14), large (a tenth, 16).
 2. The system shall show the fingering on the score and on an on-screen keyboard before the user plays.
-3. When a passage needs a stretch, a hand shift, or a finger crossing that is hard for the chosen hand size, the system shall flag it before the user plays.
+3. When a passage needs a stretch beyond the chosen reach, a hand shift larger than an octave between consecutive notes, a thumb on a black key, or a finger crossing other than the thumb, the system shall flag it before the user plays, naming the bar and the reason.
+6. The fingering for a whole piece shall be computed in under one second in the browser for the three example pieces.
 4. The user shall be able to override any finger, and the system shall recompute the neighbouring fingers.
 5. When a Run shows repeated errors in a passage, the system shall offer to recompute the fingering for that passage.
 
 ### R5 Keyboard practice
-1. The system shall let the user practice on a computer keyboard, where each key stands for a finger.
+1. The system shall let the user practice on a computer keyboard, where each key stands for a finger: left hand A S D F for fingers 5 4 3 2, right hand J K L ; for fingers 2 3 4 5, and one thumb key per hand chosen from keys that register together with the home row (to be fixed by the rollover test; candidates: Space, left Alt, right Alt).
 2. The system shall show upcoming notes as falling lanes per finger, and shall play the correct pitch when the right finger key is pressed on time.
 3. Where the keyboard cannot register all keys of a chord pressed together, the system shall treat the chord as one lane.
-4. The system shall judge each press as early, on time, or late, using timing windows that the user can widen or narrow.
+4. The system shall judge each press as perfect (within 50 ms), good (within 120 ms), early or late (beyond 120 ms), or missed, with windows that the user can widen or narrow.
+5. The system shall let the user slow the tempo to 50 percent and loop any range of bars.
 
 ### R6 Evaluation
 1. When a Run ends, the system shall show accuracy for notes, rhythm, and steadiness of tempo per bar.
@@ -62,6 +65,5 @@ Rubatone helps piano learners get a piece into their hands faster. It reads a PD
 Reading hand position from video, scanning handwritten scores, multi-user accounts.
 
 ## Open questions
-- Which grades and pieces form the example ladder (see journal of candidates).
 - Which ABRSM marking criteria wording to use, once verified.
-- How many keys the target keyboards register at once (test page needed).
+- Which thumb keys register with the home row (rollover test: all 8 home-row keys work at once; V and N reduce it to 2 per hand, which suggests keyboard-matrix ghosting).

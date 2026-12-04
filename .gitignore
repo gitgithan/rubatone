@@ -15,5 +15,6 @@
 __pycache__/
 dist/
 logs/
+node_modules
 node_modules/
 spikes/**/data/

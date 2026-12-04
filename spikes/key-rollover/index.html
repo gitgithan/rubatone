@@ -8,9 +8,10 @@
   pre { background: #f4f4f4; padding: .6rem; }
 </style>
 <h2>Key rollover and timing test</h2>
-<p>Goal: find how many keys your keyboard registers at once, and how steady the key-press timing is.
-Hold as many of <b>A S D F V</b> (left hand) and <b>N J K L ;</b> (right hand) as you can, together.
+<p>Goal: find thumb keys that do not "ghost" with the home row. Hold <b>A S D F</b> and <b>J K L ;</b>, then add one candidate thumb key per hand.
+Any key you press is listed below by its physical code, so try: Space, Alt (left and right), B, C, M, G, H, Shift, Ctrl.
 Then tap <b>J</b> in time with a steady beat for 20 taps.</p>
+<p>Held now (physical codes): <b id="codes">-</b></p>
 <div class="keys" id="keys"></div>
 <p>Keys down now: <b id="now">0</b> &nbsp; Most at once: <b id="max">0</b></p>
 <p>Taps on J: <b id="taps">0</b> &nbsp; Mean gap: <b id="mean">-</b> ms &nbsp; Gap spread (std dev): <b id="sd">-</b> ms</p>
@@ -26,6 +27,11 @@ function paint() {
   KEYS.forEach(k => $("k" + k.charCodeAt(0)).classList.toggle("down", down.has(k)));
   $("now").textContent = down.size; max = Math.max(max, down.size); $("max").textContent = max;
 }
+const codes = new Set();
+const showCodes = () => { document.getElementById("codes").textContent = [...codes].join(" + ") || "-"; };
+addEventListener("keydown", e => { if (!e.repeat) { codes.add(e.code); showCodes(); if (e.code.startsWith("Alt") || e.code === "Space") e.preventDefault(); } });
+addEventListener("keyup", e => { codes.delete(e.code); showCodes(); });
+addEventListener("blur", () => { codes.clear(); showCodes(); });
 addEventListener("keydown", e => {
   if (e.repeat) return;
   const k = e.key.toLowerCase();

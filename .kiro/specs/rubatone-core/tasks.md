@@ -5,7 +5,8 @@ Each task names its requirement and the directory it owns, so parallel tasks nev
 ## Wave 0: derisk (done)
 - [x] OMR accuracy on seven pieces and a damaged copy (Modal). `spikes/omr-bench`
 - [x] OMR speed and memory on a 2-core machine (Codespace). `spikes/omr-bench/codespace_latency2.sh`
-- [ ] Keyboard rollover and timing test, run by the user. `spikes/key-rollover`
+- [~] Keyboard rollover test: 8 home-row keys work at once; V and N ghost. Retest thumb candidates. `spikes/key-rollover`
+- [~] Audio transcription spike (stretch R7) on Modal. `spikes/audio-transcribe`
 
 ## Wave 1: pure core (parallel, one worktree each)
 - [ ] T1 Score model and MusicXML parser (R1.1). `src/core/score`. Round-trip property test, run on the homr outputs.
@@ -24,7 +25,7 @@ Handoff after Wave 1: tests pass, a report per task, and the user reviews before
 - [ ] T10 Upload flow and bar correction screen (R1.3). `src/ui/import`.
 
 ## Wave 3: ship
-- [ ] T11 Precompute example pieces for the level ladder and add attribution (R1.5, R8.2). `public/examples`.
+- [ ] T11 Precompute the three example pieces and add attribution (R1.5, R8.2). `public/examples`.
 - [ ] T12 Deploy: Cloudflare Pages for the site, Modal for the OMR service (R8.1).
 - [ ] T13 Polish pass: layout, empty states, errors, keyboard hints. Review in a browser with the user.
 - [ ] T14 README with run instructions, license check, submission audit.

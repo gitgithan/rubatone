@@ -1,0 +1,32 @@
+[
+ {
+  "piece": "bach_minuet_anh118",
+  "seconds": 20.7,
+  "audio_seconds": 78.0,
+  "gt_notes": 225,
+  "pred_notes": 300,
+  "onset_pitch_f1_50ms": 0.815,
+  "precision": 0.713,
+  "recall": 0.951
+ },
+ {
+  "piece": "burgmuller_arabesque_op100",
+  "seconds": 22.2,
+  "audio_seconds": 26.1,
+  "gt_notes": 283,
+  "pred_notes": 282,
+  "onset_pitch_f1_50ms": 0.8,
+  "precision": 0.801,
+  "recall": 0.799
+ },
+ {
+  "piece": "chopin_prelude_op28_4",
+  "seconds": 21.1,
+  "audio_seconds": 108.2,
+  "gt_notes": 600,
+  "pred_notes": 763,
+  "onset_pitch_f1_50ms": 0.832,
+  "precision": 0.743,
+  "recall": 0.945
+ }
+]

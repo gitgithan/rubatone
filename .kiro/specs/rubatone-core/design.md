@@ -34,7 +34,7 @@ Browser (Vite + React + TypeScript)           OMR service (Python, FastAPI)
 
   Each layer's notes are a subset of the next layer's, except rhythm-preserving merges that are listed in the layer output.
 - **Fingering:** states are (note, finger). Cost terms: stretch beyond the hand's comfortable span (small, medium, large spans in semitones), finger crossing, thumb on a black key, repeating a finger on a changing pitch, and large hand shifts. Chords take ascending fingers for the right hand and descending for the left. Output includes `flags` for passages above a difficulty threshold.
-- **Keyboard game:** left hand uses `A S D F` plus `V` for the thumb, right hand `N` for the thumb plus `J K L ;`. Lanes are fingers, so the fingering is the game. Keys are timed with `event.timeStamp` against the audio clock. A chord that the keyboard cannot register becomes one lane (spike: `spikes/key-rollover`).
+- **Keyboard game:** left hand `A S D F` (fingers 5 to 2), right hand `J K L ;` (fingers 2 to 5). Thumb keys are configurable and default to the pair the rollover test proves (Space, left Alt or right Alt). Use `event.code` so the mapping is layout-independent. Lanes are fingers, so the fingering is the game. Keys are timed with `event.timeStamp` against the audio clock. A chord that the keyboard cannot register becomes one lane (spike: `spikes/key-rollover`).
 - **Playback:** Tone.js with a simple synth first, sampled piano if time allows. Tempo is adjustable.
 - **Score view:** OpenSheetMusicDisplay renders MusicXML and provides a cursor for highlighting.
 
