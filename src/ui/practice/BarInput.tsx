@@ -20,7 +20,17 @@ export function BarInput({ value, min, max, onChange, label }: { value: number; 
         if (t !== "" && n >= min && n <= max && n !== value) onChange(n); // a valid number applies at once
       }}
       onBlur={commit}
-      onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") { (e.target as HTMLInputElement).blur(); return; }
+        if (e.key === "ArrowUp" || e.key === "ArrowDown") { // hold the key to run to the end (or the start) of the piece
+          e.preventDefault();
+          const n = Number(text), cur = text.trim() !== "" && Number.isFinite(n) ? n : value;
+          const v = Math.max(min, Math.min(cur + (e.key === "ArrowUp" ? 1 : -1), max));
+          setText(String(v));
+          if (v !== value) onChange(v);
+        }
+      }}
+      title={`${min} to ${max}. Up and down arrows change it; hold to run to the end.`}
       onFocus={(e) => e.target.select()} />
   );
 }
