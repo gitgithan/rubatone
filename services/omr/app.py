@@ -43,8 +43,8 @@ audiveris_image = (
 # Keep one reader always warm only when deployed with READER_WARM=1 (e.g. while recording a demo); otherwise readers
 # stay warm for 20 minutes after their last use, so only the first reading of a session starts cold.
 READER_WARM = int(os.environ.get("READER_WARM", "0"))
-# Off: on the Mulan score the two engines disagree on about half of the pitches, and the chooser only checks that bars
-# add up in time, not that pitches are right, so Audiveris readings could win and be worse. See docs/omr-comparison.md.
+# Off: a user saw many wrong notes on a real scan. The chooser only checks that bars add up in time, not that pitches
+# are right, so it cannot tell which engine is better. Cause not established; see docs/omr-comparison.md.
 USE_AUDIVERIS = False
 AUDIVERIS_WAIT = 150  # seconds from the start of a job that Audiveris is given before homr alone is used
 

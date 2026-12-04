@@ -18,14 +18,14 @@ Findings so far:
 
 Reproduce: run Audiveris unmodified on Modal from its Ubuntu 24.04 .deb. Extract it with `dpkg-deb -x` (its post-install script fails without a desktop) and add `libgtk-3-0t64`, which it loads even in `-batch` mode. Then run `Audiveris -batch -export -output out page.png`. Not yet done: per-line comparison, wiring Audiveris into the service, and this write-up's final numbers.
 
-## Result: tried in the service, then switched off
+## Result: tried in the service, then switched off (cause not established)
 
-Both engines ran in parallel on every line and `choose_reading` kept the one whose bars add up best. It was deployed and then switched off (`USE_AUDIVERIS = False`) after the user saw many wrong notes on their own Mulan scan.
+Both engines ran in parallel on every line and `choose_reading` kept the one whose bars add up best. It was deployed, and then switched off (`USE_AUDIVERIS = False`) after the user reported many wrong notes on their own scan of the Mulan score.
 
-What went wrong, and why:
-- **The chooser measures the wrong thing.** It counts bars whose voices add up to the time signature. That says nothing about whether the pitches are right. A reading can fill every bar and still have wrong notes.
-- **The engines disagree a lot.** Comparing the chosen readings with homr's on the same pages, only 52% (page 1) and 31% (page 3) of the pitches matched. Both cannot be right, and nothing in the chooser can say which is.
-- **My first write-up overclaimed.** I reported "fewer bars needing review" as "better accuracy". That figure was a proxy and I never checked notes against the printed page.
-- **Audiveris is not faster**, since a job waits for the slower engine.
+What is known:
+- **The chooser measures time, not pitch.** It counts bars whose voices add up to the time signature. A reading can fill every bar and still have wrong notes. So "fewer bars needing review" was never evidence of better accuracy, and the first version of this page overclaimed.
+- **A bug in my own check, corrected.** I first reported that the two engines agreed on only 52% and 31% of pitches. That was wrong: homr writes `<alter>` after `<octave>`, and my quick script dropped it. With the app's own parser (`parseMusicXML`) the chosen reading shares **99%** of homr's pitches on page 1 and **91%** on page 3. On these two full pages the engines mostly agree.
+- **So the cause of the wrong notes the user saw is not yet known.** It may be the line-by-line path (cropped bands rather than full pages), a different page, or a bar where the engines differ. Not yet checked.
+- Audiveris is not faster: a job waits for the slower engine.
 
-To use Audiveris properly you need ground truth: transcribe one page by hand, compare pitch by pitch, and choose per page on that. Until then homr alone is the default.
+Next step for a real answer: the Mulan PDF is vector (music font Opus), so notehead positions against staff lines can be read from the PDF itself, giving ground truth without eyeballing. Then score each engine pitch by pitch, on whole pages and on cropped lines. Until then homr alone is the default.

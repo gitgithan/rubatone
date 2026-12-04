@@ -278,7 +278,7 @@ echo "VITE_OMR_URL=https://<your-workspace>--rubatone-omr-web.modal.run" > .env.
 cd services/omr && python -m pytest          # service tests (pytest + hypothesis)
 ```
 
-The service accepts uploads only from `localhost` and `*.rubatone.pages.dev`. If you deploy the app under another name, add its address to `ALLOWED_ORIGINS` in `services/omr/app.py`. The web endpoint is always warm (about $5 a month); readers start on demand and stay warm for 20 minutes after use. Each line is read by homr. A second reader, Audiveris (AGPL, a separate program in its own container), is built in but switched off (`USE_AUDIVERIS` in `services/omr/app.py`): on a real score the two disagreed on about half the pitches and the automatic chooser cannot tell which is right. The service also refuses images with no five-line staff, and caps jobs per day and per address.
+The service accepts uploads only from `localhost` and `*.rubatone.pages.dev`. If you deploy the app under another name, add its address to `ALLOWED_ORIGINS` in `services/omr/app.py`. The web endpoint is always warm (about $5 a month); readers start on demand and stay warm for 20 minutes after use. Each line is read by homr. A second reader, Audiveris (AGPL, a separate program in its own container), is built in but switched off (`USE_AUDIVERIS` in `services/omr/app.py`): a user reported wrong notes on a real scan, and the automatic chooser checks timing, not pitch, so it cannot tell which reading is right. The cause is still being investigated. The service also refuses images with no five-line staff, and caps jobs per day and per address.
 
 ## Project layout
 
