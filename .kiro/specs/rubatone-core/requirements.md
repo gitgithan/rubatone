@@ -66,6 +66,20 @@ Rubatone helps piano learners get a piece into their hands faster. It reads a PD
 ### R7 Recording (optional)
 1. Where the user uploads an audio or video recording, the system shall transcribe the notes and compare them with the Score using the same report as R6.
 
+### R9 Learn by masking (user feedback, wave 2)
+1. The system shall show the full score at every layer. Notes outside the chosen layer shall be shown in grey (masked) and not judged, so the learner sees the main line, then the bass, then the harmony, and where the complexity comes from.
+2. When the user steps from layer 1 to layer 4, the same piece and bars shall stay in view; only which notes are masked changes.
+3. The demo shall need only two or three pieces, each learned through its layers.
+
+### R10 Read while playing (user feedback, wave 2)
+1. The system shall show the piece as sheet music (treble and bass staves, note values, rests, key and time signature) in the preview and during the game, so the learner can read ahead and see how long each note lasts.
+2. The finger number of every note in the chosen layer shall be printed on the sheet music and on the falling notes.
+3. While playing or listening, a cursor on the sheet music shall follow the current position.
+
+### R11 Sound and defaults (user feedback, wave 2)
+1. Playback and key presses shall use a sampled acoustic piano, not a synthesizer.
+2. The practice screen shall open with both hands selected.
+
 ### R8 Privacy and licensing
 1. The system shall not send an uploaded score or recording to a third party without the user's knowledge.
 2. The repository shall contain only public-domain or openly licensed example scores, with attribution.
